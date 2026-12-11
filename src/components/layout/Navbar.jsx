@@ -5,7 +5,6 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { logoutUser } from '../../services/authService';
 import './Navbar.css';
 
 const PRIVATE_LINKS = [
@@ -15,7 +14,7 @@ const PRIVATE_LINKS = [
 ];
 
 function Navbar() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -23,8 +22,9 @@ function Navbar() {
 
   async function handleLogout() {
     closeMenu();
-    await logoutUser();
-    navigate('/');
+    // Leave the protected page first; otherwise its guard would send us to /login.
+    navigate('/', { replace: true });
+    await logout();
   }
 
   return (

@@ -7,7 +7,6 @@ import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
 import FormField from '../components/common/FormField';
 import { useAuth } from '../hooks/useAuth';
-import { registerUser } from '../services/authService';
 import { getFirebaseErrorMessage } from '../utils/firebaseErrors';
 import {
   hasNoErrors,
@@ -20,7 +19,7 @@ const EMPTY_FORM = { displayName: '', email: '', password: '', confirmPassword: 
 
 function RegisterPage() {
   const navigate = useNavigate();
-  const { isFirebaseConfigured } = useAuth();
+  const { isFirebaseConfigured, register } = useAuth();
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -37,8 +36,11 @@ function RegisterPage() {
       displayName: validateRequired(form.displayName, 'Name'),
       email: validateEmail(form.email),
       password: validatePassword(form.password),
-      confirmPassword:
-        form.confirmPassword !== form.password ? 'Passwords do not match.' : '',
+      confirmPassword: !form.confirmPassword
+        ? 'Please confirm your password.'
+        : form.confirmPassword !== form.password
+          ? 'Passwords do not match.'
+          : '',
     };
   }
 
@@ -51,7 +53,7 @@ function RegisterPage() {
     setSubmitting(true);
     setSubmitError('');
     try {
-      await registerUser({
+      await register({
         displayName: form.displayName.trim(),
         email: form.email.trim(),
         password: form.password,

@@ -6,12 +6,12 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 ## 1. Instructor core requirements (mandatory)
 
 ### User Authentication
-- [~] User registration (Firebase email/password) — form + validation built; needs Firebase keys to verify
-- [~] Login system — built; needs Firebase keys to verify
+- [x] User registration (Firebase email/password) with validation — verified end-to-end
+- [x] Login system (friendly errors, redirect back to requested page) — verified
 - [x] Secure password handling (delegated to Firebase Auth; never stored by the app)
-- [~] Session management (`onAuthStateChanged`, persisted session) — built; needs keys to verify
+- [x] Session management (session survives page reload) — verified
 - [ ] User profile management (view + edit name, city, bio, favorite mood, privacy)
-- [~] Logout
+- [x] Logout — verified
 
 ### Protected Routes
 - [x] Route protection based on authentication (`ProtectedRoute`)
@@ -40,10 +40,10 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 - [x] Loading indicators
 - [x] Error messages and user feedback
 - [ ] Search and filtering capabilities
-- [ ] Data persistence (Firestore: plans, groups, profiles)
+- [~] Data persistence (Firestore): private `users` profile doc created on sign-up and protected by rules — verified; plans/groups pending
 
 ## 3. Proposal features (VibeTrip-specific)
-- [~] User accounts: register, log in, log out, manage profile
+- [~] User accounts: register, log in, log out verified; profile editing pending
 - [~] Mood selection: Relax, Adventure, Fun, Culture
 - [ ] Personalized outing suggestions by **mood, city, available time and budget** (mood + city done)
 - [ ] Social mood groups: create group with mood, city, date, max participants (≤10), description

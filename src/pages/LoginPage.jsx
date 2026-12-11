@@ -7,14 +7,13 @@ import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
 import FormField from '../components/common/FormField';
 import { useAuth } from '../hooks/useAuth';
-import { loginUser } from '../services/authService';
 import { getFirebaseErrorMessage } from '../utils/firebaseErrors';
 import { hasNoErrors, validateEmail, validateRequired } from '../utils/validators';
 
 function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isFirebaseConfigured } = useAuth();
+  const { isFirebaseConfigured, login } = useAuth();
 
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -41,7 +40,7 @@ function LoginPage() {
     setSubmitting(true);
     setSubmitError('');
     try {
-      await loginUser(form);
+      await login(form);
       navigate(redirectTo, { replace: true });
     } catch (error) {
       setSubmitError(getFirebaseErrorMessage(error));

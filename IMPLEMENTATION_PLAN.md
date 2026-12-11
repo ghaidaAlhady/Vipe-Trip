@@ -4,7 +4,7 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 
 | Phase | Week | Focus | Status |
 |---|---|---|---|
-| 1. Foundation | 11 | Project setup, routing, auth, API services | ✅ Done (pending API keys) |
+| 1. Foundation | 11 | Project setup, routing, auth, API services | 🔄 Firebase verified; Geoapify/OpenWeather keys pending |
 | 2. Places & weather | 12 | Mood-based search, filters, saved plans | ⏳ Next |
 | 3. Social groups | 13 | Groups, join requests, meeting places | ⬜ |
 | 4. Design & quality | 14 | Visual identity, responsive, a11y, performance, deploy | ⬜ |
@@ -23,7 +23,7 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 - [x] Basic Explore page (mood + city → places + weather) to prove integration
 - [x] `.env.example`, `.gitignore`, `firestore.rules`, `vercel.json`, `public/_redirects`
 - [x] Git initialised; lint + build + dev server verified
-- [ ] **Needs team:** create Firebase project, enable Email/Password auth + Firestore, add keys to `.env`
+- [x] Firebase project, Email/Password auth, Firestore (production mode) + rules — verified with a 21-check browser test (2026-12-11)
 - [ ] **Needs team:** Geoapify + OpenWeather free API keys in `.env`; verify mood categories return good results
 
 ## Phase 2 — Places, weather & plans (Week 12)
@@ -58,6 +58,7 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 - [ ] Live presentation rehearsal
 
 ## Decisions log
+- 2026-12-11: Auth actions (register/login/logout) live in AuthProvider; sign-up publishes the user only after display name + Firestore profile are saved.
 - 2026-12-11: JavaScript (not TypeScript), plain CSS3, no UI framework — matches proposal and student audience.
 - 2026-12-11: Protected pages: Explore, Groups, Create Group, Group Details, Profile. Public: Home, Login, Register.
 - 2026-12-11: Visual styles are placeholders (CSS variables in `global.css`) until Phase 4.
