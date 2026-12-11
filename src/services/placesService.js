@@ -36,7 +36,8 @@ export async function getCityCoordinates(city) {
   const result = data.results?.[0];
   if (!result) throw new Error(`We could not find the city "${city}".`);
 
-  return { name: result.city || city, lat: result.lat, lon: result.lon };
+  // Show the name the user chose (Geoapify may spell it differently, e.g. "Al-Ula").
+  return { name: city, lat: result.lat, lon: result.lon };
 }
 
 /**
@@ -105,12 +106,11 @@ function removeDuplicates(places) {
 }
 
 /**
- * Main helper used by the Explore page: city name + mood -> places.
+ * Main helper used by the Explore page: city coordinates + mood -> places.
  * Searches the mood's main categories first, then tops up with the
  * fallback categories when the city has only a few main results.
  */
-export async function getPlacesForMood(city, mood) {
-  const coords = await getCityCoordinates(city);
+export async function getPlacesForMood(coords, mood) {
   let places = await getPlacesNearby(coords, mood.categories);
 
   if (places.length < PLACES_MIN_BEFORE_FALLBACK && mood.fallbackCategories) {
@@ -118,5 +118,5 @@ export async function getPlacesForMood(city, mood) {
     places = [...places, ...extraPlaces];
   }
 
-  return { city: coords, places: removeDuplicates(places).slice(0, PLACES_RESULT_LIMIT) };
+  return removeDuplicates(places).slice(0, PLACES_RESULT_LIMIT);
 }

@@ -1,0 +1,35 @@
+.weather-card {
+  margin-bottom: var(--space-lg);
+}
+
+.weather-card__now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.weather-card__now p {
+  margin: 0;
+}
+
+.weather-card__temp {
+  font-size: 1.5rem;
+}
+
+.weather-card__description {
+  text-transform: capitalize;
+}
+
+.weather-card__advice {
+  margin: var(--space-md) 0 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+}
+
+.weather-card__advice--outdoor {
+  background: var(--color-primary-soft);
+}
+
+.weather-card__advice--indoor {
+  background: var(--color-bg);
+}

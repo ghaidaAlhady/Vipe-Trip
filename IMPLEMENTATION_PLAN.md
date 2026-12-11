@@ -4,7 +4,7 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 
 | Phase | Week | Focus | Status |
 |---|---|---|---|
-| 1. Foundation | 11 | Project setup, routing, auth, API services | 🔄 Firebase verified; Geoapify/OpenWeather keys pending |
+| 1. Foundation | 11 | Project setup, routing, auth, API services | ✅ Done — all integrations verified (2026-12-11) |
 | 2. Places & weather | 12 | Mood-based search, filters, saved plans | ⏳ Next |
 | 3. Social groups | 13 | Groups, join requests, meeting places | ⬜ |
 | 4. Design & quality | 14 | Visual identity, responsive, a11y, performance, deploy | ⬜ |
@@ -25,16 +25,35 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 - [x] Git initialised; lint + build + dev server verified
 - [x] Firebase project, Email/Password auth, Firestore (production mode) + rules — verified with a 21-check browser test (2026-12-11)
 - [x] Geoapify key added; mood categories tuned and verified across 8 Saudi cities (2026-12-11)
-- [ ] **Needs team:** OpenWeather free API key in `.env`; verify weather card
+- [x] OpenWeather key added; weather by coordinates verified live for all 8 cities (2026-12-11)
+- [x] Indoor/outdoor advice (`utils/weatherAdvice.js`) — 19 rule tests incl. boundaries; indoor card verified in UI
+- [x] Explore end-to-end: 4 moods × 8 cities with places + weather; loading states; error handling
+      (network, 400, 401, 429, geocode failure, one API failing alone); 390px mobile layout
 
-## Phase 2 — Places, weather & plans (Week 12)
-- [ ] Explore filters: available time (e.g. 1–2h, half day, full day) and budget (free / low / medium)
-      mapped to place categories/conditions
-- [ ] Free-text city search + text search/filter within results
-- [ ] Place details (address, category, link to map), "public place" labelling
-- [ ] Save plan to Firestore (`plans`), list/delete saved plans on Profile
-- [ ] Weather-aware suggestions (prefer indoor categories in bad weather)
-- [ ] Profile management: edit name, city, bio, favorite mood, privacy toggle
+### Phase 1 verification summary (2026-12-11)
+| Suite | Result |
+|---|---|
+| Auth + Firestore browser test (register, login, logout, session, guards, profile doc, rules) | 21/21 |
+| Explore browser test (places + weather, loading, errors, mobile) | 14/14 |
+| Weather advice rule tests | 19/19 |
+| `npm run lint` / `npm run build` | clean / passes (bundle-size warning only) |
+
+## Phase 2 — Personalized suggestions, saved plans & profile (Week 12)
+Goal: complete the proposal's "personalized outing suggestions" (mood + city + **time + budget**),
+saved plans, and the instructor's **profile management** requirement.
+- [ ] **Profile management** (instructor core): edit name, city, bio, favorite mood, privacy toggle;
+      form validation; create the profile doc if missing (older accounts)
+- [ ] **Available time filter** (e.g. ≤2h / half day / full day): limits search radius/distance and number of stops
+- [ ] **Budget filter** (free / low / medium): maps to category groups (e.g. parks & sights = free,
+      cafés/cinemas = low, theme parks = medium); shown as an estimate, not a real price
+- [ ] **Weather-aware suggestions**: on "Indoor day", prefer indoor categories (museums, malls, cinemas)
+- [ ] **Search & filter within results**: text search by name, filter by category, sort by distance
+- [ ] **Place details**: distance from city centre, "open in map" link (OpenStreetMap), public-place label
+- [ ] **Save plan** to Firestore `plans` (place, mood, date, note); list + delete on Profile;
+      tighten `firestore.rules` field validation
+- [ ] **Free-text city search** (any city, not only the preset list) with "city not found" handling
+- [ ] **Data-quality fixes** (see Known data limitations below)
+- [ ] Tests: extend browser tests for filters, saved plans and profile editing
 
 ## Phase 3 — Social mood groups (Week 13)
 - [ ] `groupService.js`: create, list, get, update groups; join requests subcollection
@@ -61,10 +80,17 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 ## Known data limitations (Geoapify / OpenStreetMap)
 - Many place names exist only in Arabic; we show the English name when available plus the local name.
 - Some tags are imperfect: e.g. Safa/Marwa are tagged as mountain peaks (Adventure in Makkah), and
-  Prophet's Mosque doors are tagged as city gates (Culture in Madinah). Revisit in Phase 2 if needed.
-- Small cities (AlUla) have few results for some moods; fallback categories top them up.
+  Prophet's Mosque doors are tagged as city gates (Culture in Madinah). **Phase 2:** consider a small
+  exclusion rule (e.g. skip sites inside the Haram areas for Adventure) or user-facing category filters.
+- Jeddah "Culture" includes roundabout monuments (tagged as memorials) — real, but lower value.
+- Some restaurants/cafés appear in parks/relax via fallback in small cities; duplicates of chains (e.g. two "Kudu").
+- Small cities (AlUla) have few results for some moods (3–4); fallback categories top them up.
+- OpenWeather may name a location by district/region (e.g. "Al Khālidīyah", "Tabuk"); we display the user's chosen city.
+- OpenWeather city-name lookup is unreliable ("Makkah" → 404, "AlUla" → Somalia), so we always use coordinates.
 
 ## Decisions log
+- 2026-12-11: Weather is fetched by coordinates from Geoapify geocoding; Explore geocodes once, then loads places and weather in parallel.
+- 2026-12-11: Indoor/outdoor rule uses feels-like 12–35°C, wind ≤ 10 m/s, and bad conditions (dust, sand, rain…).
 - 2026-12-11: Moods use main + fallback Geoapify categories, 20 km radius, `conditions=named`.
   Avoided `tourism.attraction` (mostly street artwork) and generic `tourism.sights` as main categories.
 - 2026-12-11: Auth actions (register/login/logout) live in AuthProvider; sign-up publishes the user only after display name + Firestore profile are saved.

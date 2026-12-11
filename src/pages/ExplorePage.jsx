@@ -12,7 +12,7 @@ import MoodSelector from '../components/common/MoodSelector';
 import PageHeader from '../components/common/PageHeader';
 import PlaceCard from '../components/places/PlaceCard';
 import WeatherCard from '../components/weather/WeatherCard';
-import { getPlacesForMood } from '../services/placesService';
+import { getCityCoordinates, getPlacesForMood } from '../services/placesService';
 import { getCurrentWeather } from '../services/weatherService';
 import { CITIES, getMoodById } from '../utils/constants';
 
@@ -39,15 +39,28 @@ function ExplorePage() {
     setLoading(true);
     setPlacesError('');
     setWeatherError('');
+    setHasSearched(true);
 
-    // Run both requests at the same time; one failing should not hide the other.
+    // 1. Find the city's coordinates once; both APIs use them.
+    let coords;
+    try {
+      coords = await getCityCoordinates(city);
+    } catch (error) {
+      setPlaces([]);
+      setWeather(null);
+      setPlacesError(error.message);
+      setLoading(false);
+      return;
+    }
+
+    // 2. Load places and weather at the same time; one failing should not hide the other.
     const [placesResult, weatherResult] = await Promise.allSettled([
-      getPlacesForMood(city, selectedMood),
-      getCurrentWeather(city),
+      getPlacesForMood(coords, selectedMood),
+      getCurrentWeather(coords),
     ]);
 
     if (placesResult.status === 'fulfilled') {
-      setPlaces(placesResult.value.places);
+      setPlaces(placesResult.value);
     } else {
       setPlaces([]);
       setPlacesError(placesResult.reason.message);
@@ -60,7 +73,6 @@ function ExplorePage() {
       setWeatherError(weatherResult.reason.message);
     }
 
-    setHasSearched(true);
     setLoading(false);
   }
 

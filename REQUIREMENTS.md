@@ -21,10 +21,10 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 
 ### External API Integration
 - [x] Geoapify Places + Geocoding API — verified live for 4 moods × 8 Saudi cities (all return results)
-- [~] OpenWeather API (current weather) — service built; needs key to verify
-- [x] Error handling for API calls (shared `fetchJson`, friendly messages)
-- [x] Loading states and user feedback
-- [~] Data processing and display (places → cards with English/local name and category; weather pending key)
+- [x] OpenWeather Current Weather API (by coordinates) — verified live for all 8 Saudi cities
+- [x] Error handling for API calls — verified: network failure, 400, 401 invalid key, 429 rate limit, city not found; one API failing does not hide the other
+- [x] Loading states and user feedback — verified (spinner, disabled "Searching..." button)
+- [x] Data processing and display (places → cards with English/local name + matched category; weather → temp, feels-like, humidity, wind, indoor/outdoor advice)
 
 ## 2. Instructor technical specifications
 - [x] React (latest), React Router, CSS3, Hooks + Context API, fetch()
@@ -52,7 +52,7 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 - [ ] Group meeting suggestions: recommend public meeting places (Geoapify)
 - [ ] Saved plans: save outings; view saved plans in profile
 - [ ] View groups the user created or joined
-- [~] Weather information with indoor/outdoor hint
+- [x] Weather information with indoor/outdoor recommendation and reason (heat, cold, wind, dust, sand, rain…) — verified
 - [ ] Search and filters for places and groups (mood, location, date, other)
 - [ ] Privacy: profiles/plans private by default, no live locations, public meeting places only
 
