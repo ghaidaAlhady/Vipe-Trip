@@ -3,7 +3,7 @@ import { AuthContext } from '../context/authContext';
 
 /**
  * Returns the auth state and actions from AuthProvider:
- * { user, authLoading, isFirebaseConfigured, register, login, logout }
+ * { user, authLoading, isFirebaseConfigured, register, login, logout, updateName }
  */
 export function useAuth() {
   const context = useContext(AuthContext);

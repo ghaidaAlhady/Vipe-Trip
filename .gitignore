@@ -31,3 +31,6 @@ dist-ssr
 # Firebase CLI
 .firebase/
 firebase-debug.log*
+
+# Test output (screenshots etc.)
+test-results/

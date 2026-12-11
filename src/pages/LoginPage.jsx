@@ -1,11 +1,14 @@
 /**
  * Login form with validation, loading state and friendly error messages.
+ * Layout follows designs/login-and-register.png.
  */
+import { ArrowRight, Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
 import FormField from '../components/common/FormField';
+import AuthLayout from '../components/layout/AuthLayout';
 import { useAuth } from '../hooks/useAuth';
 import { getFirebaseErrorMessage } from '../utils/firebaseErrors';
 import { hasNoErrors, validateEmail, validateRequired } from '../utils/validators';
@@ -49,16 +52,21 @@ function LoginPage() {
   }
 
   return (
-    <section className="card auth-card">
-      <h1>Log in</h1>
-      <Alert type="error">{submitError}</Alert>
-
-      <form className="form" onSubmit={handleSubmit} noValidate>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Log in with your VibeTrip account to save places and plan outings."
+      photoText="Pick up your saved Saudi outings right where you left off."
+    >
+      <form className="card auth-card form" onSubmit={handleSubmit} noValidate>
+        {!isFirebaseConfigured && <Alert type="info">Accounts are disabled until Firebase is configured.</Alert>}
+        <Alert type="error">{submitError}</Alert>
         <FormField
           id="email"
           name="email"
           type="email"
-          label="Email"
+          label="Email address"
+          icon={Mail}
+          placeholder="you@example.com"
           autoComplete="email"
           value={form.email}
           onChange={handleChange}
@@ -69,20 +77,26 @@ function LoginPage() {
           name="password"
           type="password"
           label="Password"
+          icon={Lock}
+          placeholder="Enter your password"
           autoComplete="current-password"
           value={form.password}
           onChange={handleChange}
           error={errors.password}
         />
-        <Button type="submit" disabled={submitting || !isFirebaseConfigured}>
+        <Button type="submit" block disabled={submitting || !isFirebaseConfigured}>
           {submitting ? 'Logging in...' : 'Log in'}
+          <ArrowRight size={16} aria-hidden="true" />
         </Button>
       </form>
 
-      <p>
-        New to VibeTrip? <Link to="/register">Create an account</Link>
+      <p className="auth-switch">
+        New to VibeTrip?
+        <Link to="/register" state={location.state}>
+          Create an account
+        </Link>
       </p>
-    </section>
+    </AuthLayout>
   );
 }
 

@@ -5,9 +5,9 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 | Phase | Week | Focus | Status |
 |---|---|---|---|
 | 1. Foundation | 11 | Project setup, routing, auth, API services | ✅ Done — all integrations verified (2026-12-11) |
-| 2. Places & weather | 12 | Mood-based search, filters, saved plans | ⏳ Next |
-| 3. Social groups | 13 | Groups, join requests, meeting places | ⬜ |
-| 4. Design & quality | 14 | Visual identity, responsive, a11y, performance, deploy | ⬜ |
+| 2. Design system, places & profile | 12 | Approved Stitch design, filters, saved plans, profile | ✅ Done — approved (2026-12-11) |
+| 3. Social groups | 13 | Groups, join requests, meeting places, profile groups | 🔍 Built and verified — awaiting approval |
+| 4. Quality & deployment | 14 | Responsive/a11y audit, performance, deploy | ⬜ |
 | 5. Delivery | 15 | README, video, presentation, final fixes | ⬜ |
 
 ## Phase 1 — Foundation ✅
@@ -38,34 +38,105 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 | Weather advice rule tests | 19/19 |
 | `npm run lint` / `npm run build` | clean / passes (bundle-size warning only) |
 
-## Phase 2 — Personalized suggestions, saved plans & profile (Week 12)
-Goal: complete the proposal's "personalized outing suggestions" (mood + city + **time + budget**),
-saved plans, and the instructor's **profile management** requirement.
-- [ ] **Profile management** (instructor core): edit name, city, bio, favorite mood, privacy toggle;
-      form validation; create the profile doc if missing (older accounts)
-- [ ] **Available time filter** (e.g. ≤2h / half day / full day): limits search radius/distance and number of stops
-- [ ] **Budget filter** (free / low / medium): maps to category groups (e.g. parks & sights = free,
-      cafés/cinemas = low, theme parks = medium); shown as an estimate, not a real price
-- [ ] **Weather-aware suggestions**: on "Indoor day", prefer indoor categories (museums, malls, cinemas)
-- [ ] **Search & filter within results**: text search by name, filter by category, sort by distance
-- [ ] **Place details**: distance from city centre, "open in map" link (OpenStreetMap), public-place label
-- [ ] **Save plan** to Firestore `plans` (place, mood, date, note); list + delete on Profile;
-      tighten `firestore.rules` field validation
-- [ ] **Free-text city search** (any city, not only the preset list) with "city not found" handling
-- [ ] **Data-quality fixes** (see Known data limitations below)
-- [ ] Tests: extend browser tests for filters, saved plans and profile editing
+## Phase 2 — Design system, personalized suggestions, saved plans & profile (Week 12)
+Goal: apply the approved Google Stitch design and complete "personalized outing suggestions"
+(mood + city + **time + budget**), saved plans and the instructor's **profile management** requirement.
+- [x] Stitch designs organised in `designs/` (9 screenshots + exported HTML); design direction recorded in CLAUDE.md
+- [x] Design system in `global.css`: brand + mood tokens, type scale, radii, buttons, chips, badges, forms,
+      Plus Jakarta Sans / Spline Sans Mono / Noto Sans Arabic, Lucide icons (`lucide-react`) instead of emojis
+- [x] Shared components: BrandLogo, Button, MoodIcon, MoodBadge, FormField (icon + hint), Alert, Toggle, PhotoCredit, ComingSoon
+- [x] Auth-aware Navbar (avatar + logout when signed in, Log in / Get started for guests) and Footer with photo credits
+- [x] Redesigned Home, Login, Register (split layout with photo), Explore, Profile, 404; new `/credits` page
+- [x] Licensed Saudi photos (Wikimedia Commons, CC BY / CC0) with on-image credit + credits page;
+      place photos only from the place's own Wikidata image, otherwise a labelled generic illustration
+- [x] **Profile management**: edit name (also updates Firebase Auth), city, bio, favorite moods; privacy toggles;
+      validation; profile doc created/normalised for older accounts
+- [x] **Available time filter**: any / ≤2 h / half day / full day → search radius + max estimated visit length
+- [x] **Budget filter** (any / free / ≤50 SAR / ≤150 SAR) using per-category cost **estimates** (`utils/placeInfo.js`)
+- [x] **Weather-aware suggestions**: on "Indoor day" indoor places are listed first and an alert explains why
+- [x] **Search & filter within results**: name search (English/Arabic, diacritics ignored), category chips;
+      results keep Geoapify's nearest-first order
+- [x] **Place details**: indoor/outdoor, est. cost, est. visit time, distance from city centre, OpenStreetMap link
+- [x] **Saved plans** in Firestore `plans` (id `<uid>_<placeId>`): save/unsave on Explore; date, note, remove on Profile
+- [x] `firestore.rules` tightened (field types/lengths, allowed keys, private profiles, plan edits limited to date + note)
+- [x] Rules published and verified with two accounts: **31/31** (2026-12-11)
+- [x] Hardening after review: timestamps must be server time (`request.time`), legacy `favoriteMood` limited,
+      groups/requests locked (`allow read, write: if false`) until Phase 3 — 8 new checks added
+- [x] Hardened rules republished and verified: **39/39** (2026-12-11)
+- [x] Bug found by the rules regression: profile auto-create raced with itself (React dev double effect / two tabs)
+      and was denied under the new rules → `getOrCreateUserProfile` now uses a Firestore transaction
+- [x] Test cleanup is self-verifying: every suite prints `CLEANUP OK` only when the account, profile and plans are gone
+- [x] **Data-quality fixes**: holy-mosque zones, religious sites, roundabouts/hospitals/toilets excluded; duplicates removed
+- [ ] Free-text city search — deferred (preset list of 8 cities is reliable; revisit in Phase 4 if time allows)
+- [x] Tests saved in `tests/` (no credentials; .env read at runtime): auth, explore, profile, rules, unit, screenshots
+
+### Phase 2 verification summary (2026-12-11, Edge, desktop 1366px + mobile 390px)
+| Suite | Result |
+|---|---|
+| Auth regression (register, validation, login, logout, session, guards, auth-aware navbar, mobile) | 18/18 |
+| Explore (`E2E_FULL=1`: 4 moods × 8 cities, search, budget/time/category filters, weather, save, mobile) | 27/27 |
+| Profile (edit + validation, Auth name sync, privacy toggles, saved plan date/note/remove, Firestore checks, mobile) | 17/17 |
+| Unit tests (validators, weather advice, place estimates/filters) | 16/16 |
+| Firestore rules, two accounts (`npm run test:rules`) | **39/39** with the hardened rules published |
+| Test-data cleanup (every suite) | `CLEANUP OK` for every account in every suite; leftover `groups/rules-test-group` (from the old open group rules) deleted in the console |
+| `npm run lint` / `npm run build` | clean / passes (bundle-size warning only) |
 
 ## Phase 3 — Social mood groups (Week 13)
-- [ ] `groupService.js`: create, list, get, update groups; join requests subcollection
-- [ ] Create Group form (mood, city, date, max ≤ 10, description) with validation
-- [ ] Groups list with filters (mood, city, date) and available spots
-- [ ] Group Details: participants, request to join, organizer accept/decline (role-based access)
-- [ ] Meeting place suggestions (public places via Geoapify for group city + mood)
-- [ ] Profile: groups I created / joined
-- [ ] Refine and deploy `firestore.rules` (membership, spot limits)
+- [x] `groupService.js`: create, list, get, edit, cancel groups; join requests in a top-level `joinRequests`
+      collection (id `<groupId>_<uid>` = no duplicates, no index needed); accept runs in a Firestore transaction
+- [x] Create Group form (title, description, mood, city, date + time in Saudi time, 2–10 participants,
+      public meeting place) with validation mirrored in the rules; organizer = first participant
+- [x] Groups page: real Firestore groups, search (title/description), mood/city/date/availability filters,
+      Open/Full status, spots left, organizer name, loading/empty/error states with retry
+- [x] Group Details: role-based panel (organizer / participant / requester / visitor), participants (display names
+      only), public meeting place + map link + disclaimer, organizer-only requests with Accept/Decline,
+      edit (capacity ≥ members) and cancel (with confirmation)
+- [x] Meeting place suggestions: Geoapify public venues per mood (parks, museums, malls, cinemas…) with cafés/malls
+      as fallback; stricter exclusions (private/restricted access, children's playgrounds, holy-mosque zones…)
+- [x] Profile: created groups (+ pending counts), joined groups, my join requests with status
+- [x] Privacy toggles now apply: city and favourite moods are shared with the organizer only if switched on
+- [x] `firestore.rules` for groups + join requests published (2026-12-12) and verified (66 checks)
+- [x] Tests: `groups-rules.test.mjs` (4 accounts), `groups.test.mjs` (5 accounts, UI), `tests/unit/groups.test.mjs`;
+      cleanup removes and verifies test groups/requests
 
-## Phase 4 — Design, quality & deployment (Week 14)
-- [ ] Final visual identity (colors, typography, logo, imagery) — review with team first
+### Phase 3 verification summary (2026-12-12, Edge, desktop 1366px + mobile 390px)
+| Suite | Result |
+|---|---|
+| Firestore rules — profiles & plans (`rules.test.mjs`, 3 group-lock checks converted to Phase 3 checks) | 39/39 |
+| Firestore rules — groups & join requests (`groups-rules.test.mjs`, 4 accounts) | 66/66 |
+| Groups workflow in the browser (`groups.test.mjs`, 5 accounts) | 51/51 |
+| Auth regression | 18/18 |
+| Explore regression (`E2E_FULL=1`, 4 moods × 8 cities) | 27/27 |
+| Profile & saved plans regression | 17/17 |
+| Unit tests (validators, weather, places, groups) | 21/21 |
+| Meeting-place suggestions, 8 cities × 4 moods (manual script) | 32/32 return 2–8 public venues |
+| `npm run lint` / `npm run build` | clean / passes (bundle-size warning only) |
+| Test-data cleanup (every account in every suite) | 15/15 accounts `CLEANUP OK`, 0 failures — accounts, profiles, plans, groups and requests removed and verified |
+| Full run: `E2E_FULL=1 npm run test:e2e` (all 6 suites in one run) | 6/6 suites pass — 218/218 checks |
+
+### Phase 3 issues found and fixed during testing
+- Race for the last spot: the losing approval was rejected by the rules with a generic "permission" message →
+  `acceptRequest` now re-reads the group and says "This group is full". (Capacity was never exceeded.)
+- Meeting places: cafés crowded out museums/parks → mood venues first, cafés/malls only as fallback;
+  duplicates (one venue mapped several times) are now removed before counting.
+- Vite served an empty module after a page file was rewritten while the dev server was running → re-saved the file.
+
+### Phase 3 known limitations
+- No live updates or notifications: a requester sees a new status when they open the group or their Profile.
+- Members cannot leave a group and organizers cannot remove an accepted member (not required; possible extension).
+- Participant display names are visible to every signed-in user who opens the group (users are told this before
+  requesting); emails, cities and other profile fields are never shown to other users.
+- The organizer's name is saved when the group is created and does not change if they rename their profile later.
+- Meeting places can only be chosen from the suggestions (by design, to keep them public); small cities (AlUla)
+  have only 2–3 suggestions. Venue data comes from OpenStreetMap and may be outdated.
+- The Groups page loads all active groups at once (fine for a class project; would need paging at scale).
+- Explore (Phase 2, unchanged): its fallback threshold counts places before duplicates are removed, so a few
+  searches show slightly fewer results than they could.
+
+## Phase 4 — Quality & deployment (Week 14)
+- [x] Visual identity — done in Phase 2 from the approved Stitch designs
+- [ ] Optimise hero photo size (~1 MB) and serve smaller images
+- [ ] Lazy-load routes (bundle is now ~960 kB minified) and run a keyboard/contrast audit of the new group pages
 - [ ] Responsive pass on all pages (mobile, tablet, desktop)
 - [ ] Accessibility audit (keyboard, contrast, screen reader labels)
 - [ ] Performance: lazy-load routes (`React.lazy`), reduce bundle size (currently ~810 kB)
@@ -79,11 +150,13 @@ saved plans, and the instructor's **profile management** requirement.
 
 ## Known data limitations (Geoapify / OpenStreetMap)
 - Many place names exist only in Arabic; we show the English name when available plus the local name.
-- Some tags are imperfect: e.g. Safa/Marwa are tagged as mountain peaks (Adventure in Makkah), and
-  Prophet's Mosque doors are tagged as city gates (Culture in Madinah). **Phase 2:** consider a small
-  exclusion rule (e.g. skip sites inside the Haram areas for Adventure) or user-facing category filters.
-- Jeddah "Culture" includes roundabout monuments (tagged as memorials) — real, but lower value.
-- Some restaurants/cafés appear in parks/relax via fallback in small cities; duplicates of chains (e.g. two "Kudu").
+- **Fixed in Phase 2:** Safa/Marwa "peaks" and Prophet's Mosque "gates" — places inside the two holy-mosque
+  zones are skipped (except museums); `religion.*` categories excluded; roundabouts, hospitals and toilets
+  excluded by name; duplicates (e.g. two "Kudu") removed by name.
+- Some restaurants/cafés still appear in Relax via fallback in small cities — users can hide them with category chips.
+- Cost, opening hours and visit length are **category estimates**, not real data (Geoapify free tier has no prices);
+  the UI labels them "Est.".
+- Most places have no Wikidata photo, so they show a generic category illustration (labelled as such).
 - Small cities (AlUla) have few results for some moods (3–4); fallback categories top them up.
 - OpenWeather may name a location by district/region (e.g. "Al Khālidīyah", "Tabuk"); we display the user's chosen city.
 - OpenWeather city-name lookup is unreliable ("Makkah" → 404, "AlUla" → Somalia), so we always use coordinates.
@@ -96,4 +169,17 @@ saved plans, and the instructor's **profile management** requirement.
 - 2026-12-11: Auth actions (register/login/logout) live in AuthProvider; sign-up publishes the user only after display name + Firestore profile are saved.
 - 2026-12-11: JavaScript (not TypeScript), plain CSS3, no UI framework — matches proposal and student audience.
 - 2026-12-11: Protected pages: Explore, Groups, Create Group, Group Details, Profile. Public: Home, Login, Register.
-- 2026-12-11: Visual styles are placeholders (CSS variables in `global.css`) until Phase 4.
+- 2026-12-11: ~~Visual styles are placeholders until Phase 4~~ → replaced: approved Stitch design applied in Phase 2.
+- 2026-12-11 (Phase 2): Plain CSS + design tokens (no Tailwind/UI framework); `lucide-react` added for icons only.
+- 2026-12-11 (Phase 2): No fake data — no invented users, groups, ratings, prices or temperatures; estimates are labelled.
+- 2026-12-11 (Phase 2): Photos only from Wikimedia Commons with a free licence and credit; a real place never gets an unrelated photo.
+- 2026-12-11 (Phase 2): Password rule is now 8+ characters with letters and numbers.
+- 2026-12-12 (Phase 3): Join requests live in a top-level `joinRequests/{groupId}_{uid}` collection (not a subcollection)
+  so the Profile can list "my requests" without a collection-group index; the id makes duplicates impossible.
+- 2026-12-12 (Phase 3): Group membership is stored on the group (`memberIds` + `memberNames`); the rules only allow
+  adding a member together with accepting their pending request (`getAfter`), so counts can't be forged.
+- 2026-12-12 (Phase 3): "Expired" and "Full" are computed from date and members, not stored; cancelled is stored (one way).
+- 2026-12-12 (Phase 3): All group times are Saudi time (UTC+3, `Asia/Riyadh`) regardless of the viewer's device.
+- 2026-12-12 (Phase 3): Organizers can only pick a meeting place from public-venue suggestions (no free-text addresses).
+- 2026-12-11 (Phase 2): Browser tests use `playwright-core` with the system Edge/Chrome (no browser download);
+  setup/cleanup uses Firebase REST with throwaway `@example.com` accounts.

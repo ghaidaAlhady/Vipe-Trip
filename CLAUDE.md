@@ -36,7 +36,8 @@ Team: Tarafh Al-Akor, Amal Al-Juhani, Mawaddah Al-Subhi, Ghaida Hadi.
 - Geoapify Places/Geocoding API (free tier), OpenWeather Current Weather API (free tier)
 - Plain CSS3 (global tokens in `src/styles/global.css` + per-component `.css` files)
 - Deployment: Vercel (`vercel.json`) or Netlify (`public/_redirects`)
-- **No paid services. No extra UI frameworks or state libraries** unless the team agrees.
+- `lucide-react` for SVG icons (the only UI-related dependency); `playwright-core` (dev) for browser tests
+- **No paid services. No Tailwind, UI frameworks or state libraries** unless the team agrees.
 
 ## Commands
 ```bash
@@ -45,27 +46,66 @@ npm run dev        # start dev server (http://localhost:5173)
 npm run build      # production build into dist/
 npm run preview    # preview the production build
 npm run lint       # oxlint
+npm run test:unit  # pure-function tests (node --test)
+npm run test:rules # Firestore security rules: profiles/plans + groups/join requests (live project, throwaway accounts)
+npm run test:e2e   # all browser suites — needs `npm run dev` running; E2E_FULL=1 for 8 cities x 4 moods
+npm run screenshots # desktop + mobile screenshots into test-results/
 ```
 
 ## Folder structure
 ```
 src/
   components/
-    common/     Reusable UI: Button, FormField, Alert, Loader, PageHeader, MoodSelector
-    layout/     Layout, Navbar, Footer
+    common/     Reusable UI: BrandLogo, Button, FormField, Alert, Loader, Toggle, MoodIcon, MoodBadge,
+                PhotoCredit, PageHeader
+    layout/     Layout, Navbar (auth-aware), Footer, AuthLayout (login/register split screen)
+    home/       MoodCards, DestinationCard
+    explore/    ExploreFilters
+    groups/     GroupCard, GroupFilters, GroupForm, MeetingPlacePicker, ParticipantList,
+                JoinRequestList, MembershipPanel, GroupStatusBadge, RequestStatusBadge
+    profile/    ProfileEditForm, SavedPlanCard, PrivacySettings, ProfileGroups
     routing/    ProtectedRoute, GuestRoute (navigation guards)
-    places/     Place-related components
-    weather/    Weather-related components
+    places/     PlaceCard, PlaceImage
+    weather/    WeatherCard
   config/       firebase.js (auth/db instances), apiConfig.js (API URLs + keys)
   context/      authContext.js + AuthProvider.jsx
-  hooks/        Custom hooks (useAuth)
+  data/         photos.js (licensed photos + credits), destinations.js (Home featured destinations)
+  hooks/        useAuth, useSavedPlans, useCityWeather, useMyGroups
   pages/        One file per route
   services/     All Firebase / external API calls (no fetch or Firestore calls inside components)
   styles/       global.css (design tokens + shared classes)
-  utils/        constants (moods, cities), validators, error message helpers
+  utils/        constants (moods, cities, time/budget options), validators, placeInfo (category estimates),
+                placeFilters, groupUtils (Saudi time, group status, group filters), format,
+                weatherAdvice, error message helpers
+public/images/photos/  Licensed Saudi photos (credits in src/data/photos.js and /credits page)
 firestore.rules Firestore security rules (paste into Firebase console)
+tests/unit/     node --test unit tests
+tests/e2e/      Browser (playwright-core) + Firestore rules tests; credentials come from .env at runtime
+designs/        Approved Google Stitch screenshots + exported HTML (design reference)
 docs/requirements/  Proposal PDF and instructor screenshots
 ```
+
+## Design system (approved Google Stitch design — Phase 2)
+References: `designs/*.png` (home, explore, profile, login-and-register, groups, create-group,
+group-details, design-system) and `designs/stitch-export-login.html`.
+- **Brand colors:** Forest Green #174C43 (primary), Peach #F4A261 (accent/CTA), Warm Cream #F8F5EE (page),
+  Soft Mint #B9D8CF, Dark Ink #202D29 (text), White cards, borders #D7E6DF.
+- **Mood colors (bg/text):** Relax #E6EFE8/#1D422A · Adventure #FCE8D5/#7A3408 · Fun #FDF3D1/#5C4304 ·
+  Culture #EDE7F6/#41296B. Each mood also has a Lucide icon (Leaf, Mountain, PartyPopper, Landmark).
+- **Fonts:** Plus Jakarta Sans (UI), Spline Sans Mono (numbers: temperatures, distances, dates),
+  Noto Sans Arabic / Tahoma for Arabic text (`lang="ar"`).
+- **Icons:** `lucide-react` SVG icons — no emojis in the UI.
+- All tokens live in `src/styles/global.css` as CSS variables (`--color-*`, `--mood-*-bg/text`, spacing,
+  radii 6/12/16/20/24, shadows) with shared classes (`.btn`, `.chip`, `.badge`, `.card`, `.form-field`, type scale).
+- **Content rules (the mockups contained sample data — never copy it):**
+  - Never hardcode fake users, groups, temperatures, ratings, opening hours or prices.
+    Cost/hours/visit length are category **estimates** and must be labelled "Est.".
+  - Photos: only accurate, freely licensed images (Wikimedia Commons) with author + licence credit
+    (`src/data/photos.js`, `/credits`). Never attach an unrelated photo to a real place; places without a
+    verified (Wikidata) image get a clearly generic category illustration.
+  - Navigation is auth-aware; organizer controls only for the real organizer, never a join button for them.
+  - Never show private email addresses (except to the owner) or live locations.
+  - Every visible control must work — omit features (e.g. email notifications) until implemented.
 
 ## Coding guidelines
 - Audience is **undergraduate IT students**: prefer simple, readable code over clever code.
@@ -80,14 +120,32 @@ docs/requirements/  Proposal PDF and instructor screenshots
 - Privacy (proposal §5): profiles/plans are private by default, never show exact live locations,
   meeting suggestions are public places only, organizers approve join requests.
 
-## Firestore data model (planned)
-- `users/{uid}`: displayName, email, city, bio, favoriteMood, isPublic (false), createdAt
-- `plans/{planId}`: userId, title, mood, city, place {name, address, lat, lon}, date, createdAt
-- `groups/{groupId}`: organizerId, organizerName, title, mood, city, date, maxParticipants (≤10),
-  description, memberIds[], meetingPlace {name, address}, createdAt
-- `groups/{groupId}/requests/{uid}`: userId, displayName, status (pending | accepted | declined), createdAt
+## Firestore data model
+- `users/{uid}`: displayName, email, city, bio, favoriteMoods[], privacy {showCity, showFavoriteMoods},
+  isPublic (always false), createdAt, updatedAt — owner-only read/write
+- `plans/{uid}_{placeId}`: userId, placeId, name, localName, address, category, mood, city, lat, lon,
+  wikidataId, plannedDate ('' or YYYY-MM-DD), note, createdAt, updatedAt — only date + note editable
+- `groups/{groupId}` (Phase 3): organizerId, organizerName, title (3–80), description (10–500), mood,
+  city (one of CITIES), dateTime (timestamp, future, ≤1 year), maxParticipants (2–10, incl. organizer),
+  meetingPlace {name, address, category, lat, lon} (public venue from Geoapify), memberIds[], memberNames[]
+  (same order; organizer first), status ('active' | 'cancelled'), createdAt, updatedAt.
+  Readable by any signed-in user; "expired" and "full" are computed, not stored.
+- `joinRequests/{groupId}_{uid}` (Phase 3, top-level so no index is needed): groupId, userId, organizerId,
+  displayName, city ('' unless the user shares it), favoriteMoods ([] unless shared), status
+  ('pending' | 'accepted' | 'declined'), createdAt, updatedAt. Private to the requester and the organizer.
+- **Permissions (enforced in `firestore.rules`, not only in the UI):**
+  - Organizer: edit details (capacity ≥ current members), cancel (one way), accept/decline pending requests,
+    delete the group only after cancelling. Never joins their own group; can never change organizer or createdAt.
+  - Requester: create one pending request per group (only for open, upcoming, non-full groups), read it,
+    withdraw it while pending. Cannot accept their own request.
+  - Members are added only in the SAME transaction that sets their request to "accepted"
+    (`getAfter` check), at the end of the list, without duplicates and never beyond maxParticipants.
+  - All timestamps must be server time (`request.time`).
+- **Indexes:** none required. Every query uses equality filters (merged single-field indexes) or
+  `array-contains` on memberIds; sorting happens in the browser.
 
 ## Workflow
 - Track progress in `IMPLEMENTATION_PLAN.md`; tick items in `REQUIREMENTS.md` only when verified working.
 - Run `npm run lint` and `npm run build` before committing.
-- Visual identity (colors, fonts, logo) is **not final** — do not over-invest in styling until the design phase.
+- Run `npm run test:unit` and the relevant `tests/e2e` suite after changing a feature; never put credentials in tests.
+- After changing `firestore.rules`, publish them in the console and run `npm run test:rules` (profiles, plans, groups).

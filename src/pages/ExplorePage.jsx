@@ -1,127 +1,262 @@
 /**
- * Explore: choose a mood and city, then see suggested places and the weather.
- * FOUNDATION VERSION - time/budget filters, search box and saving plans come in Phase 2.
+ * Explore: live Geoapify places + OpenWeather weather for a Saudi city, with
+ * mood, search, budget, time and category filters, and saving to "My plans".
+ * Follows designs/explore.png.
+ *
+ * Data flow:
+ * - mood / city / time radius change  -> new Geoapify search (network)
+ * - city change                       -> new OpenWeather request (network)
+ * - search text / budget / category   -> filtered in the browser (no network)
  */
-import { useState } from 'react';
+import { SearchX } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
-import FormField from '../components/common/FormField';
 import Loader from '../components/common/Loader';
-import MoodSelector from '../components/common/MoodSelector';
-import PageHeader from '../components/common/PageHeader';
+import ExploreFilters from '../components/explore/ExploreFilters';
 import PlaceCard from '../components/places/PlaceCard';
 import WeatherCard from '../components/weather/WeatherCard';
+import { useSavedPlans } from '../hooks/useSavedPlans';
+import { getPlacePhotos } from '../services/photoService';
 import { getCityCoordinates, getPlacesForMood } from '../services/placesService';
 import { getCurrentWeather } from '../services/weatherService';
-import { CITIES, getMoodById } from '../utils/constants';
+import {
+  BUDGET_OPTIONS,
+  CITIES,
+  DEFAULT_CITY,
+  MOOD_IDS,
+  TIME_OPTIONS,
+} from '../utils/constants';
+import { getFirebaseErrorMessage } from '../utils/firebaseErrors';
+import { filterPlaces, getCategoryGroups, sortForWeather } from '../utils/placeFilters';
+import './ExplorePage.css';
+
+const DEFAULT_FILTERS = { mood: 'all', city: DEFAULT_CITY, budget: 'any', time: 'any', query: '', group: 'all' };
+
+/** Reads mood and city from the URL (e.g. links from the Home page), if valid. */
+function getInitialFilters(searchParams) {
+  const mood = searchParams.get('mood');
+  const city = searchParams.get('city');
+  return {
+    ...DEFAULT_FILTERS,
+    mood: MOOD_IDS.includes(mood) ? mood : 'all',
+    city: CITIES.includes(city) ? city : DEFAULT_CITY,
+  };
+}
 
 function ExplorePage() {
-  const [searchParams] = useSearchParams();
-  const [mood, setMood] = useState(searchParams.get('mood') || '');
-  const [city, setCity] = useState(CITIES[0]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filters, setFilters] = useState(() => getInitialFilters(searchParams));
 
   const [places, setPlaces] = useState([]);
-  const [weather, setWeather] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [placesLoading, setPlacesLoading] = useState(true);
   const [placesError, setPlacesError] = useState('');
-  const [weatherError, setWeatherError] = useState('');
-  const [hasSearched, setHasSearched] = useState(false);
+  // Which search the shown results belong to ("city|mood|radius"); also helps automated tests.
+  const [loadedFor, setLoadedFor] = useState('');
+  // Weather result remembers its city, so an old city's weather is never shown.
+  const [weatherResult, setWeatherResult] = useState({ city: '', data: null, error: '' });
+  const [photos, setPhotos] = useState({});
 
-  async function handleSearch(event) {
-    event.preventDefault();
-    const selectedMood = getMoodById(mood);
-    if (!selectedMood) {
-      setPlacesError('Please choose a mood first.');
-      return;
+  const { savedPlaceIds, save, removeByPlaceId, error: plansError } = useSavedPlans();
+  const [savingIds, setSavingIds] = useState(new Set());
+  const [saveError, setSaveError] = useState('');
+
+  const timeOption = TIME_OPTIONS.find((option) => option.id === filters.time);
+  const budgetOption = BUDGET_OPTIONS.find((option) => option.id === filters.budget);
+
+  // Keep mood and city in the URL so a search can be shared or bookmarked.
+  useEffect(() => {
+    setSearchParams({ mood: filters.mood, city: filters.city }, { replace: true });
+  }, [filters.mood, filters.city, setSearchParams]);
+
+  // 1. Places (Geoapify): reload when mood, city or search radius changes.
+  useEffect(() => {
+    let ignore = false; // ignore late answers if the user changed filters meanwhile
+    const searchKey = `${filters.city}|${filters.mood}|${timeOption.radius}`;
+
+    async function loadPlaces() {
+      setPlacesLoading(true);
+      setPlacesError('');
+      try {
+        const coords = await getCityCoordinates(filters.city);
+        const result = await getPlacesForMood(coords, filters.mood, timeOption.radius);
+        if (!ignore) setPlaces(result);
+      } catch (error) {
+        if (!ignore) {
+          setPlaces([]);
+          setPlacesError(error.message);
+        }
+      } finally {
+        if (!ignore) {
+          setLoadedFor(searchKey);
+          setPlacesLoading(false);
+        }
+      }
     }
 
-    setLoading(true);
-    setPlacesError('');
-    setWeatherError('');
-    setHasSearched(true);
+    loadPlaces();
+    return () => {
+      ignore = true;
+    };
+  }, [filters.city, filters.mood, timeOption.radius]);
 
-    // 1. Find the city's coordinates once; both APIs use them.
-    let coords;
-    try {
-      coords = await getCityCoordinates(city);
-    } catch (error) {
-      setPlaces([]);
-      setWeather(null);
-      setPlacesError(error.message);
-      setLoading(false);
-      return;
-    }
+  // 2. Weather (OpenWeather): reload when the city changes.
+  useEffect(() => {
+    let ignore = false;
+    const city = filters.city;
 
-    // 2. Load places and weather at the same time; one failing should not hide the other.
-    const [placesResult, weatherResult] = await Promise.allSettled([
-      getPlacesForMood(coords, selectedMood),
-      getCurrentWeather(coords),
-    ]);
+    getCityCoordinates(city)
+      .then(getCurrentWeather)
+      .then((data) => {
+        if (!ignore) setWeatherResult({ city, data, error: '' });
+      })
+      .catch((error) => {
+        if (!ignore) setWeatherResult({ city, data: null, error: `Live weather is unavailable: ${error.message}` });
+      });
 
-    if (placesResult.status === 'fulfilled') {
-      setPlaces(placesResult.value);
-    } else {
-      setPlaces([]);
-      setPlacesError(placesResult.reason.message);
-    }
+    return () => {
+      ignore = true;
+    };
+  }, [filters.city]);
 
-    if (weatherResult.status === 'fulfilled') {
-      setWeather(weatherResult.value);
-    } else {
-      setWeather(null);
-      setWeatherError(weatherResult.reason.message);
-    }
+  // 3. Verified photos (Wikidata/Commons) for places that have a Wikidata id.
+  //    Optional extra: if it fails, cards simply keep their generic illustration.
+  useEffect(() => {
+    let ignore = false;
+    const ids = places.map((place) => place.wikidataId).filter(Boolean);
+    if (ids.length === 0) return undefined;
 
-    setLoading(false);
+    getPlacePhotos(ids)
+      .then((result) => {
+        if (!ignore) setPhotos((current) => ({ ...current, ...result }));
+      })
+      .catch(() => {});
+
+    return () => {
+      ignore = true;
+    };
+  }, [places]);
+
+  const isCurrentWeather = weatherResult.city === filters.city;
+  const weather = isCurrentWeather ? weatherResult.data : null;
+  const weatherError = isCurrentWeather ? weatherResult.error : '';
+
+  function updateFilters(changes) {
+    setFilters((current) => ({ ...current, ...changes }));
   }
 
+  // Filtering and sorting happen in the browser - no extra API calls.
+  const categoryGroups = useMemo(() => getCategoryGroups(places), [places]);
+  const activeGroup = categoryGroups.includes(filters.group) ? filters.group : 'all';
+  const visiblePlaces = useMemo(() => {
+    const filtered = filterPlaces(places, {
+      query: filters.query,
+      group: activeGroup,
+      maxCostTier: budgetOption.maxTier,
+      maxHours: timeOption.maxHours,
+    });
+    return sortForWeather(filtered, weather?.advice.setting);
+  }, [places, filters.query, activeGroup, budgetOption.maxTier, timeOption.maxHours, weather]);
+
+  async function handleToggleSave(place) {
+    setSaveError('');
+    setSavingIds((current) => new Set(current).add(place.id));
+    try {
+      if (savedPlaceIds.has(place.id)) {
+        await removeByPlaceId(place.id);
+      } else {
+        await save(place, filters.city);
+      }
+    } catch (error) {
+      setSaveError(`Could not update your saved plans. ${getFirebaseErrorMessage(error)}`);
+    } finally {
+      setSavingIds((current) => {
+        const next = new Set(current);
+        next.delete(place.id);
+        return next;
+      });
+    }
+  }
+
+  const hasActiveClientFilters =
+    filters.query || activeGroup !== 'all' || filters.budget !== 'any' || filters.time !== 'any';
+
   return (
-    <>
-      <PageHeader title="Explore" subtitle="Find places that match your mood." />
-
-      <form className="card form" onSubmit={handleSearch} style={{ marginBottom: '1.5rem' }}>
-        <MoodSelector value={mood} onChange={setMood} />
-        <div className="form-row">
-          <FormField
-            id="city"
-            label="City"
-            as="select"
-            value={city}
-            onChange={(event) => setCity(event.target.value)}
-          >
-            {CITIES.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </FormField>
-          <Button type="submit" disabled={loading}>
-            {loading ? 'Searching...' : 'Show suggestions'}
-          </Button>
+    <div className="container">
+      <div className="explore-header">
+        <div>
+          <h1 className="text-headline-lg">Explore places in Saudi Arabia</h1>
+          <p className="page-header__subtitle">
+            Live Geoapify places filtered by your mood, city, SAR budget and available time — paired
+            with live OpenWeather conditions.
+          </p>
         </div>
-      </form>
+        {weather && <WeatherCard weather={weather} />}
+      </div>
 
-      {loading && <Loader message="Finding places for you..." />}
+      <Alert type="info">{weatherError}</Alert>
 
-      {!loading && (
-        <>
-          <Alert type="error">{weatherError}</Alert>
-          {weather && <WeatherCard weather={weather} />}
+      <ExploreFilters
+        filters={{ ...filters, group: activeGroup }}
+        onChange={updateFilters}
+        categoryGroups={categoryGroups}
+        resultCount={placesLoading ? 0 : visiblePlaces.length}
+      />
 
-          <h2 style={{ marginTop: '1.5rem' }}>Suggested places</h2>
-          <Alert type="error">{placesError}</Alert>
-          {hasSearched && !placesError && places.length === 0 && (
-            <Alert type="info">No places found for this mood. Try another city or mood.</Alert>
-          )}
-          <div className="grid">
-            {places.map((place) => (
-              <PlaceCard key={place.id} place={place} />
+      <Alert type="error">{saveError || plansError}</Alert>
+
+      {weather?.advice.setting === 'indoor' && !placesLoading && visiblePlaces.length > 0 && (
+        <Alert type="info">Indoor day: {weather.advice.reason} Indoor places are shown first.</Alert>
+      )}
+
+      <section
+        className="explore-results"
+        aria-label="Results"
+        aria-busy={placesLoading}
+        data-loaded-for={loadedFor}
+      >
+        {placesLoading && <Loader message="Finding places for you..." />}
+
+        {!placesLoading && placesError && <Alert type="error">{placesError}</Alert>}
+
+        {!placesLoading && !placesError && visiblePlaces.length === 0 && (
+          <div className="empty-state">
+            <SearchX size={32} aria-hidden="true" />
+            <p className="text-title-md">No places match these filters</p>
+            <p className="text-body-md">
+              {places.length === 0
+                ? 'Geoapify has no named places for this mood here yet. Try another mood or city.'
+                : 'Try a different search, category, budget or time.'}
+            </p>
+            {hasActiveClientFilters && (
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={() => updateFilters({ query: '', group: 'all', budget: 'any', time: 'any' })}
+              >
+                Reset filters
+              </Button>
+            )}
+          </div>
+        )}
+
+        {!placesLoading && visiblePlaces.length > 0 && (
+          <div className="grid places-grid">
+            {visiblePlaces.map((place) => (
+              <PlaceCard
+                key={place.id}
+                place={place}
+                photo={photos[place.wikidataId]}
+                saved={savedPlaceIds.has(place.id)}
+                saving={savingIds.has(place.id)}
+                onToggleSave={handleToggleSave}
+              />
             ))}
           </div>
-        </>
-      )}
-    </>
+        )}
+      </section>
+    </div>
   );
 }
 

@@ -1,16 +1,20 @@
 /**
- * Top navigation bar. Shows different links for guests and signed-in users,
- * and collapses into a menu button on small screens.
+ * Top navigation bar (auth-aware).
+ * Guests see Log in / Get Started; signed-in users see their name and Log out.
+ * On small screens the links collapse behind a menu button.
  */
+import { LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { getInitials } from '../../utils/format';
+import BrandLogo from '../common/BrandLogo';
 import './Navbar.css';
 
-const PRIVATE_LINKS = [
+const LINKS = [
+  { to: '/', label: 'Home', end: true },
   { to: '/explore', label: 'Explore' },
   { to: '/groups', label: 'Groups' },
-  { to: '/profile', label: 'Profile' },
 ];
 
 function Navbar() {
@@ -19,6 +23,7 @@ function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const closeMenu = () => setMenuOpen(false);
+  const links = user ? [...LINKS, { to: '/profile', label: 'Profile' }] : LINKS;
 
   async function handleLogout() {
     closeMenu();
@@ -28,61 +33,60 @@ function Navbar() {
   }
 
   return (
-    <nav className="navbar" aria-label="Main navigation">
-      <div className="container navbar__inner">
-        <Link to="/" className="navbar__brand" onClick={closeMenu}>
-          VibeTrip
-        </Link>
+    <header className="navbar">
+      <nav className="container navbar__inner" aria-label="Main navigation">
+        <BrandLogo onClick={closeMenu} />
 
         <button
           type="button"
-          className="navbar__toggle"
+          className="navbar__toggle icon-btn"
           aria-expanded={menuOpen}
           aria-controls="navbar-menu"
           onClick={() => setMenuOpen((open) => !open)}
         >
-          <span className="sr-only">Toggle menu</span>☰
+          {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          <span className="sr-only">{menuOpen ? 'Close menu' : 'Open menu'}</span>
         </button>
 
-        <ul id="navbar-menu" className={`navbar__links ${menuOpen ? 'navbar__links--open' : ''}`}>
-          <li>
-            <NavLink to="/" end onClick={closeMenu}>
-              Home
-            </NavLink>
-          </li>
+        <div id="navbar-menu" className={`navbar__menu ${menuOpen ? 'navbar__menu--open' : ''}`}>
+          <ul className="navbar__links">
+            {links.map((link) => (
+              <li key={link.to}>
+                <NavLink to={link.to} end={link.end} className="navbar__link" onClick={closeMenu}>
+                  {link.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
 
-          {user ? (
-            <>
-              {PRIVATE_LINKS.map((link) => (
-                <li key={link.to}>
-                  <NavLink to={link.to} onClick={closeMenu}>
-                    {link.label}
-                  </NavLink>
-                </li>
-              ))}
-              <li>
-                <button type="button" className="navbar__logout" onClick={handleLogout}>
+          <div className="navbar__actions">
+            {user ? (
+              <>
+                <Link to="/profile" className="navbar__user" onClick={closeMenu}>
+                  <span className="avatar avatar--small" aria-hidden="true">
+                    {getInitials(user.displayName)}
+                  </span>
+                  <span className="navbar__user-name">{user.displayName || 'My profile'}</span>
+                </Link>
+                <button type="button" className="btn btn--ghost btn--small navbar__logout" onClick={handleLogout}>
+                  <LogOut size={16} aria-hidden="true" />
                   Log out
                 </button>
-              </li>
-            </>
-          ) : (
-            <>
-              <li>
-                <NavLink to="/login" onClick={closeMenu}>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="btn btn--ghost btn--small navbar__login" onClick={closeMenu}>
                   Log in
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/register" className="navbar__cta" onClick={closeMenu}>
-                  Sign up
-                </NavLink>
-              </li>
-            </>
-          )}
-        </ul>
-      </div>
-    </nav>
+                </Link>
+                <Link to="/register" className="btn btn--primary btn--small" onClick={closeMenu}>
+                  Get Started
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </nav>
+    </header>
   );
 }
 

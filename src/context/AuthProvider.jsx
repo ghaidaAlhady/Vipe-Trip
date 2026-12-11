@@ -8,7 +8,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '../config/firebase';
-import { loginUser, logoutUser, registerUser } from '../services/authService';
+import {
+  loginUser,
+  logoutUser,
+  registerUser,
+  updateAuthDisplayName,
+} from '../services/authService';
 import { AuthContext } from './authContext';
 
 /** Keeps only the fields the UI needs from the Firebase user object. */
@@ -51,6 +56,12 @@ export function AuthProvider({ children }) {
     }
   }
 
+  /** Changes the display name in Firebase Auth and refreshes the app user. */
+  async function updateName(displayName) {
+    await updateAuthDisplayName(displayName);
+    setUser(toAppUser(auth.currentUser));
+  }
+
   const value = {
     user,
     authLoading,
@@ -58,6 +69,7 @@ export function AuthProvider({ children }) {
     register,
     login: loginUser,
     logout: logoutUser,
+    updateName,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

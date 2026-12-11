@@ -17,7 +17,8 @@ export async function registerUser({ displayName, email, password }) {
 
   // Profile creation should not block sign-up if Firestore is not ready yet.
   try {
-    await createUserProfile(credential.user.uid, { displayName, email });
+    // Use the email exactly as Firebase stored it (the security rules compare it).
+    await createUserProfile(credential.user.uid, { displayName, email: credential.user.email });
   } catch (error) {
     console.error('Could not create user profile document:', error);
   }
@@ -27,6 +28,11 @@ export async function registerUser({ displayName, email, password }) {
 
 export function loginUser({ email, password }) {
   return signInWithEmailAndPassword(auth, email, password);
+}
+
+/** Updates the name stored in Firebase Authentication. */
+export async function updateAuthDisplayName(displayName) {
+  await updateProfile(auth.currentUser, { displayName });
 }
 
 export function logoutUser() {

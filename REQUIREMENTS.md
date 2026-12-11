@@ -10,13 +10,14 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 - [x] Login system (friendly errors, redirect back to requested page) — verified
 - [x] Secure password handling (delegated to Firebase Auth; never stored by the app)
 - [x] Session management (session survives page reload) — verified
-- [ ] User profile management (view + edit name, city, bio, favorite mood, privacy)
+- [x] User profile management (view + edit name, city, bio, favorite moods, privacy toggles) — verified (profile E2E 17/17)
 - [x] Logout — verified
 
 ### Protected Routes
 - [x] Route protection based on authentication (`ProtectedRoute`)
 - [x] Redirect unauthenticated users to `/login` (and back after login)
-- [ ] Role-based access control: only the group organizer can accept/decline requests and edit the group
+- [x] Role-based access control: only the organizer can accept/decline requests, edit or cancel the group;
+      enforced in `firestore.rules` and verified with 4–5 separate accounts (Phase 3)
 - [x] Proper navigation guards (`GuestRoute` keeps signed-in users away from login/register)
 
 ### External API Integration
@@ -33,37 +34,47 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 - [x] Clear naming conventions, modular reusable components
 - [~] Clean, readable, well-commented code (maintain throughout)
 - [~] Proper error handling (maintain throughout)
-- [~] Responsive design for mobile (base layout + mobile navbar done; full pass pending)
+- [~] Responsive design for mobile (all pages incl. Groups, Create Group, Group Details verified at 390px with no
+      horizontal overflow; tablet/full pass in Phase 4)
 - [ ] Performance optimization (route code-splitting / lazy loading; bundle currently > 500 kB)
-- [~] Accessibility considerations (labels, aria, focus styles; full audit pending)
-- [~] Form validation (auth forms done; group/profile forms pending)
+- [~] Accessibility considerations (labels, aria-pressed chips, role=switch toggles, skip link, focus ring, reduced motion; full audit pending)
+- [x] Form validation (auth, profile, saved-plan and create/edit group forms; inline errors + focus on first error)
 - [x] Loading indicators
 - [x] Error messages and user feedback
-- [ ] Search and filtering capabilities
-- [~] Data persistence (Firestore): private `users` profile doc created on sign-up and protected by rules — verified; plans/groups pending
+- [x] Search and filtering capabilities — place text search (English/Arabic), mood, city, budget, time, category; verified
+- [x] Data persistence (Firestore): profiles, saved plans, groups and join requests verified.
+      Hardened rules published and verified with two accounts: **39/39** (ownership, field validation, server-only
+      timestamps, plan edits limited to date + note, groups locked until Phase 3) — 2026-12-11
 
 ## 3. Proposal features (VibeTrip-specific)
-- [~] User accounts: register, log in, log out verified; profile editing pending
+- [x] User accounts: register, log in, log out, profile editing — verified
 - [x] Mood selection: Relax, Adventure, Fun, Culture (Home → Explore preselects mood)
-- [ ] Personalized outing suggestions by **mood, city, available time and budget** (mood + city done)
-- [ ] Social mood groups: create group with mood, city, date, max participants (≤10), description
-- [ ] Find and join groups: browse by mood/city, see available spots, request to join
-- [ ] Organizer accepts or declines join requests
-- [ ] Group meeting suggestions: recommend public meeting places (Geoapify)
-- [ ] Saved plans: save outings; view saved plans in profile
-- [ ] View groups the user created or joined
+- [x] Personalized outing suggestions by **mood, city, available time and budget** — time sets the search radius and max visit length;
+      budget uses estimated cost tiers per category (labelled "Est.", not real prices) — verified
+- [x] Social mood groups: create group with mood, city, date + time (Saudi time), max participants (2–10), description — verified
+- [x] Find and join groups: browse, search, filter by mood/city/date/availability, see spots left, request to join
+      (one request per group, withdraw while pending) — verified
+- [x] Organizer accepts or declines join requests; accepting adds the member atomically (transaction), never beyond
+      capacity, even with concurrent approvals for the last spot — verified
+- [x] Group meeting suggestions: public venues from Geoapify per city + mood (8 cities × 4 moods checked), map link,
+      private/restricted places and playgrounds excluded, no guarantee claimed — verified
+- [x] Saved plans: save/unsave from Explore; view, set date, add note and remove on Profile — verified
+- [x] View groups the user created (with pending counts), joined, and their join requests with status — verified
 - [x] Weather information with indoor/outdoor recommendation and reason (heat, cold, wind, dust, sand, rain…) — verified
-- [ ] Search and filters for places and groups (mood, location, date, other)
-- [ ] Privacy: profiles/plans private by default, no live locations, public meeting places only
+- [x] Search and filters for places and groups — verified
+- [~] Privacy: profiles/plans private (owner-only rules, `isPublic` forced false), email shown only to its owner,
+      no live location used; public meeting places only; join requests private to requester + organizer;
+      city/favourite moods shared with organizers only when the user opts in — verified
 
 ## 4. Pages (proposal §7)
-- [~] Home — intro, mood options, discover places/groups buttons
-- [~] Explore — suggested places with search, filters and details
-- [ ] Groups — list with mood, date, city, available spots (placeholder exists)
-- [ ] Create Group — form (placeholder exists)
-- [ ] Group Details — requests, participants, meeting place (placeholder exists)
-- [~] Profile — user details, saved outings, joined/created groups
-- [x] Login / Register / 404
+- [x] Home — hero, mood cards, featured destinations (licensed photos + live weather), how it works, groups teaser (no fake groups)
+- [x] Explore — search, mood/city/budget/time/category filters, weather card, place cards with estimates, map link, save
+- [x] Groups — real groups, search, filters, status (Open/Full), spots left, organizer, Create Group
+- [x] Create Group — validated form with public meeting place picker
+- [x] Group Details — role-based panel (organizer / participant / requester / visitor), participants, meeting place,
+      organizer-only requests, edit and cancel
+- [x] Profile — details, edit form, saved plans, privacy settings, created groups, joined groups, my join requests
+- [x] Login / Register / 404 / Photo credits (redesigned in Phase 2)
 
 ## 5. Final deliverables (Week 15)
 - [ ] GitHub repository with complete source code and README

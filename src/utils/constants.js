@@ -1,5 +1,5 @@
 /**
- * App-wide constants: moods, cities and limits from the project proposal.
+ * App-wide constants: moods, cities, filter options and limits.
  */
 
 // Each mood maps to Geoapify place categories (https://apidocs.geoapify.com/docs/places/#categories).
@@ -14,16 +14,14 @@ export const MOODS = [
   {
     id: 'relax',
     label: 'Relax',
-    icon: '🌿',
-    description: 'Calm parks, gardens, waterfronts and cafés.',
+    description: 'Peaceful parks, gardens, waterfronts and cafés.',
     categories: 'leisure.park,natural.water,beach',
     fallbackCategories: 'catering.cafe',
   },
   {
     id: 'adventure',
     label: 'Adventure',
-    icon: '🧗',
-    description: 'Mountains, nature reserves and active sports.',
+    description: 'Mountain ridges, nature reserves and active sports.',
     categories: [
       'natural.mountain',
       'natural.protected_area',
@@ -40,8 +38,7 @@ export const MOODS = [
   {
     id: 'fun',
     label: 'Fun',
-    icon: '🎉',
-    description: 'Theme parks, cinemas, games and lively places.',
+    description: 'Theme parks, cinemas, bowling and lively spots.',
     categories: [
       'entertainment.theme_park',
       'entertainment.cinema',
@@ -57,8 +54,7 @@ export const MOODS = [
   {
     id: 'culture',
     label: 'Culture',
-    icon: '🏛️',
-    description: 'Museums, theatres, heritage and historic sights.',
+    description: 'Museums, heritage quarters, theatres and historic sights.',
     categories: [
       'entertainment.museum',
       'entertainment.culture',
@@ -76,19 +72,85 @@ export const MOODS = [
   },
 ];
 
-// Starter list of cities for selects. Users can still type any city in search.
+export const MOOD_IDS = MOODS.map((mood) => mood.id);
+
+/** Returns the mood object for an id, or undefined. */
+export function getMoodById(id) {
+  return MOODS.find((mood) => mood.id === id);
+}
+
+// Supported Saudi cities (all verified with Geoapify + OpenWeather).
 export const CITIES = ['Riyadh', 'Jeddah', 'Makkah', 'Madinah', 'Dammam', 'Abha', 'Taif', 'AlUla'];
+export const DEFAULT_CITY = 'Riyadh';
+
+// Available-time filter. maxHours is compared with each place's ESTIMATED visit length;
+// radius limits how far from the city centre we search (less time = closer places).
+export const TIME_OPTIONS = [
+  { id: 'any', label: 'Any length', maxHours: Infinity, radius: 20000 },
+  { id: 'short', label: 'Up to 2 hours', maxHours: 2, radius: 10000 },
+  { id: 'medium', label: '2–4 hours', maxHours: 4, radius: 20000 },
+  { id: 'long', label: 'Half day or more', maxHours: Infinity, radius: 35000 },
+];
+
+// Budget filter, in SAR per person. Based on ESTIMATED cost tiers (see utils/placeInfo.js).
+export const BUDGET_OPTIONS = [
+  { id: 'any', label: 'Any budget', maxTier: 3 },
+  { id: 'free', label: 'Free only', maxTier: 0 },
+  { id: 'low', label: 'Up to 50 SAR', maxTier: 1 },
+  { id: 'medium', label: 'Up to 150 SAR', maxTier: 2 },
+];
 
 // Group size limit from the proposal ("a group for up to 10 participants").
 export const MAX_GROUP_SIZE = 10;
 export const MIN_GROUP_SIZE = 2;
 
 // Place search settings.
-export const PLACES_SEARCH_RADIUS = 20000; // meters around the city centre
-export const PLACES_RESULT_LIMIT = 20; // max places shown per search
+export const PLACES_RESULT_LIMIT = 20; // max places per mood search
+export const PLACES_ALL_MOODS_LIMIT = 30; // max places when "All moods" is selected
 export const PLACES_MIN_BEFORE_FALLBACK = 8; // fewer main results than this -> add fallback places
 
-/** Returns the mood object for an id, or undefined. */
-export function getMoodById(id) {
-  return MOODS.find((mood) => mood.id === id);
-}
+// Profile limits (also enforced in firestore.rules).
+export const PROFILE_LIMITS = { nameMax: 50, bioMax: 200, cityMax: 50 };
+export const PLAN_NOTE_MAX = 300;
+
+// ---------- Groups (Phase 3) ----------
+
+// Text limits for groups and join requests (also enforced in firestore.rules).
+export const GROUP_LIMITS = {
+  titleMin: 3,
+  titleMax: 80,
+  descriptionMin: 10,
+  descriptionMax: 500,
+  maxDaysAhead: 365, // outings can be planned up to one year ahead
+};
+
+// Group outings use Saudi time (UTC+3, no daylight saving) for every city we support.
+export const SAUDI_TIME_ZONE = 'Asia/Riyadh';
+export const SAUDI_UTC_OFFSET = '+03:00';
+
+// Public meeting places suggested for each mood (Geoapify categories).
+// Busy, well-known public venues only. Cafés and malls are the fallback: they are
+// everywhere, so mixing them in first would hide the mood's own venues (e.g. museums).
+export const MEETING_PLACE_CATEGORIES = {
+  relax: 'leisure.park,beach',
+  adventure: 'leisure.park,sport.sports_centre',
+  fun: 'commercial.shopping_mall,entertainment.cinema,entertainment.bowling_alley',
+  culture: 'entertainment.museum,entertainment.culture,heritage',
+};
+export const MEETING_PLACE_FALLBACK = 'commercial.shopping_mall,catering.cafe';
+export const MEETING_PLACE_LIMIT = 8;
+
+// Groups page filters.
+export const DEFAULT_GROUP_FILTERS = { query: '', mood: 'all', city: 'all', date: 'upcoming', availability: 'any' };
+export const GROUP_DATE_OPTIONS = [
+  { id: 'upcoming', label: 'All upcoming' },
+  { id: 'today', label: 'Today' },
+  { id: 'week', label: 'Next 7 days' },
+  { id: 'month', label: 'Next 30 days' },
+  { id: 'past', label: 'Past outings' },
+];
+export const GROUP_AVAILABILITY_OPTIONS = [
+  { id: 'any', label: 'Any availability' },
+  { id: 'open', label: 'Spots available' },
+  { id: 'full', label: 'Full' },
+];

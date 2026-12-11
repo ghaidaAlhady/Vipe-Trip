@@ -13,14 +13,19 @@ function Layout() {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
       <Navbar />
-      <main className="container app-main">
-        {!isFirebaseConfigured && (
-          <Alert type="info">
-            Firebase is not configured yet. Copy <code>.env.example</code> to <code>.env</code>, add
-            your keys and restart the dev server to enable accounts.
-          </Alert>
-        )}
+      <main id="main-content" className="app-main">
+        <div className="container">
+          {!isFirebaseConfigured && (
+            <Alert type="info">
+              Firebase is not configured yet. Copy <code>.env.example</code> to <code>.env</code>,
+              add your keys and restart the dev server to enable accounts.
+            </Alert>
+          )}
+        </div>
         <Outlet />
       </main>
       <Footer />

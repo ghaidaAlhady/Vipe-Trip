@@ -1,79 +1,117 @@
 .navbar {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 20;
+  background: rgba(248, 245, 238, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .navbar__inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 64px;
-  position: relative;
+  gap: var(--space-md);
+  min-height: 72px;
 }
 
-.navbar__brand {
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--color-primary);
-  text-decoration: none;
+.navbar__menu {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
 }
 
 .navbar__links {
   display: flex;
-  align-items: center;
   gap: var(--space-xs);
-  list-style: none;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
+  list-style: none;
 }
 
-.navbar__links a,
-.navbar__logout {
+.navbar__link {
   display: block;
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-muted);
   text-decoration: none;
-  font: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
+  border-bottom: 2px solid transparent;
 }
 
-.navbar__links a:hover,
-.navbar__logout:hover {
-  background: var(--color-bg);
-}
-
-.navbar__links a.active {
+.navbar__link:hover {
   color: var(--color-primary);
+}
+
+.navbar__link.active {
+  color: var(--color-primary);
+  font-weight: 600;
+  border-bottom-color: var(--color-primary);
+}
+
+.navbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.navbar__user {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 4px 10px 4px 4px;
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  color: var(--color-text);
+  font-size: 14px;
   font-weight: 600;
 }
 
-.navbar__links a.navbar__cta {
-  background: var(--color-primary);
-  color: #fff;
+.navbar__user:hover {
+  background: var(--color-surface-low);
 }
 
-.navbar__toggle {
+.navbar__user-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Higher specificity than the shared .icon-btn rule, so it stays hidden on desktop. */
+.navbar .navbar__toggle {
   display: none;
-  font-size: 1.5rem;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--color-text);
 }
 
-/* Mobile: hide links behind the menu button */
-@media (max-width: 720px) {
-  .navbar__toggle {
-    display: block;
+/* Avatar with initials (no profile photos are stored, for privacy). */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--color-secondary);
+  color: var(--color-primary);
+  font-size: 24px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.avatar--small {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+@media (max-width: 860px) {
+  .navbar .navbar__toggle {
+    display: inline-flex;
   }
 
-  .navbar__links {
+  .navbar__menu {
     display: none;
     position: absolute;
     top: 100%;
@@ -81,17 +119,38 @@
     right: 0;
     flex-direction: column;
     align-items: stretch;
-    padding: var(--space-sm);
+    padding: var(--space-md);
     background: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-md);
   }
 
-  .navbar__links--open {
+  .navbar__menu--open {
     display: flex;
   }
 
-  .navbar__logout {
+  .navbar__links {
+    flex-direction: column;
+    margin: 0;
+  }
+
+  .navbar__link {
+    border-bottom: none;
+    border-left: 3px solid transparent;
+  }
+
+  .navbar__link.active {
+    border-left-color: var(--color-primary);
+  }
+
+  .navbar__actions {
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .navbar__actions .btn {
     width: 100%;
-    text-align: left;
   }
 }

@@ -8,11 +8,38 @@ import {
   GEOAPIFY_PLACES_URL,
 } from '../config/apiConfig';
 import {
+  MEETING_PLACE_CATEGORIES,
+  MEETING_PLACE_FALLBACK,
+  MEETING_PLACE_LIMIT,
+  MOODS,
+  PLACES_ALL_MOODS_LIMIT,
   PLACES_MIN_BEFORE_FALLBACK,
   PLACES_RESULT_LIMIT,
-  PLACES_SEARCH_RADIUS,
 } from '../utils/constants';
+import { getPlaceInfo } from '../utils/placeInfo';
 import { fetchJson } from './apiClient';
+
+// ---------- Data-quality rules (documented in IMPLEMENTATION_PLAN.md) ----------
+
+// Inside the two Holy Mosques, OpenStreetMap tags sacred features as "mountains"
+// (Safa, Marwa) or "city gates" (mosque doors). They are not leisure outings,
+// so we skip non-museum places inside these zones.
+const HOLY_MOSQUE_ZONES = [
+  { name: 'Masjid al-Haram', lat: 21.4225, lon: 39.8262, radiusKm: 1.2 },
+  { name: "Prophet's Mosque", lat: 24.4672, lon: 39.6112, radiusKm: 0.8 },
+];
+
+// Names that show a mis-tagged or non-visitable place (traffic roundabouts,
+// hospitals, toilets). English and Arabic.
+const EXCLUDED_NAME_PATTERN = /roundabout|hospital|toilet|دوار|مستشفى|دورة مياه|دورات مياه/i;
+
+// Extra rules for group MEETING places (stricter than Explore):
+// - children's playgrounds are not suitable meeting points for adult groups,
+// - places OpenStreetMap marks as private or restricted access are skipped.
+const UNSUITABLE_MEETING_NAME_PATTERN = /playground|kids|ملعب أطفال|ملعب اطفال|ملاهي أطفال/i;
+const RESTRICTED_ACCESS_CATEGORIES = ['no_access', 'access_limited', 'access.no', 'access.private'];
+
+// ---------- Helpers ----------
 
 function ensureApiKey() {
   if (!GEOAPIFY_API_KEY) {
@@ -20,9 +47,99 @@ function ensureApiKey() {
   }
 }
 
+/** Distance in km between two coordinates (haversine formula). */
+export function distanceKm(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function isInHolyMosqueZone(lat, lon) {
+  return HOLY_MOSQUE_ZONES.some((zone) => distanceKm(lat, lon, zone.lat, zone.lon) <= zone.radiusKm);
+}
+
+/** Splits "a,b,c" into ["a","b","c"]. */
+const splitCategories = (categories) => categories.split(',').filter(Boolean);
+
+/** Finds the place's category that matched our search, e.g. "entertainment.cinema". */
+function getMatchedCategory(placeCategories, searchedCategories) {
+  const matches = placeCategories.filter((category) =>
+    searchedCategories.some((searched) => category === searched || category.startsWith(`${searched}.`))
+  );
+  // The most specific match has the most dot-separated parts.
+  matches.sort((a, b) => b.split('.').length - a.split('.').length);
+  return matches[0] || placeCategories[0] || '';
+}
+
+/** Which mood does a category belong to? Main categories win over fallbacks. */
+function getMoodForCategory(category) {
+  const matches = (list) =>
+    splitCategories(list).some((item) => category === item || category.startsWith(`${item}.`));
+  const mainMatch = MOODS.find((mood) => matches(mood.categories));
+  const fallbackMatch = MOODS.find((mood) => matches(mood.fallbackCategories));
+  return (mainMatch || fallbackMatch || MOODS[0]).id;
+}
+
+/** Should this raw Geoapify place be skipped? strict = meeting-place rules. */
+function isExcluded(properties, matchedCategory, strict = false) {
+  const categories = properties.categories || [];
+  if (strict) {
+    if (categories.some((category) => RESTRICTED_ACCESS_CATEGORIES.includes(category))) return true;
+    if (UNSUITABLE_MEETING_NAME_PATTERN.test(properties.name || '')) return true;
+  }
+  if (categories.includes('populated_place')) return true; // whole regions/areas
+  if (categories.some((category) => category.startsWith('religion'))) return true; // places of worship
+  if (EXCLUDED_NAME_PATTERN.test(properties.name || '')) return true;
+  if (!matchedCategory.startsWith('entertainment.museum') && isInHolyMosqueZone(properties.lat, properties.lon)) {
+    return true;
+  }
+  return false;
+}
+
+/** Converts a raw Geoapify place into the small object the UI uses. */
+function toPlace(properties, category) {
+  const englishName = properties.name_international?.en;
+  return {
+    id: properties.place_id,
+    name: englishName || properties.name,
+    // Keep the local (often Arabic) name when it differs from the English one.
+    localName: englishName && englishName !== properties.name ? properties.name : '',
+    address: properties.address_line2 || properties.formatted || '',
+    category,
+    mood: getMoodForCategory(category),
+    info: getPlaceInfo(category), // estimated cost / time / indoor (see utils/placeInfo.js)
+    distanceKm: typeof properties.distance === 'number' ? properties.distance / 1000 : null,
+    wikidataId: properties.wiki_and_media?.wikidata || '',
+    lat: properties.lat,
+    lon: properties.lon,
+  };
+}
+
+/** Removes duplicates: same id, or the same name (e.g. two branches of a chain). */
+function removeDuplicates(places) {
+  const seen = new Set();
+  return places.filter((place) => {
+    const key = place.name.trim().toLowerCase();
+    if (seen.has(place.id) || seen.has(key)) return false;
+    seen.add(place.id);
+    seen.add(key);
+    return true;
+  });
+}
+
+// ---------- Public API ----------
+
+// Simple in-memory cache so changing filters does not geocode the same city again.
+const cityCache = new Map();
+
 /** Returns { name, lat, lon } for a city name. Saudi cities are preferred. */
 export async function getCityCoordinates(city) {
   ensureApiKey();
+  if (cityCache.has(city)) return cityCache.get(city);
+
   const params = new URLSearchParams({
     text: city,
     type: 'city',
@@ -37,86 +154,87 @@ export async function getCityCoordinates(city) {
   if (!result) throw new Error(`We could not find the city "${city}".`);
 
   // Show the name the user chose (Geoapify may spell it differently, e.g. "Al-Ula").
-  return { name: city, lat: result.lat, lon: result.lon };
+  const coords = { name: city, lat: result.lat, lon: result.lon };
+  cityCache.set(city, coords);
+  return coords;
 }
 
 /**
- * Finds the place's category that matched our search, e.g. "entertainment.cinema".
- * (Geoapify also adds unrelated tags like "building" or "catering.restaurant.pizza".)
- */
-function getMatchedCategory(placeCategories, searchedCategories) {
-  const matches = placeCategories.filter((category) =>
-    searchedCategories.some((searched) => category === searched || category.startsWith(`${searched}.`))
-  );
-  // The most specific match has the most dot-separated parts.
-  matches.sort((a, b) => b.split('.').length - a.split('.').length);
-  return matches[0] || placeCategories[0] || '';
-}
-
-/** Converts a raw Geoapify place into the small object the UI uses. */
-function toPlace(properties, searchedCategories) {
-  const englishName = properties.name_international?.en;
-  return {
-    id: properties.place_id,
-    name: englishName || properties.name,
-    // Keep the local (often Arabic) name when it differs from the English one.
-    localName: englishName && englishName !== properties.name ? properties.name : '',
-    address: properties.address_line2 || properties.formatted || '',
-    category: getMatchedCategory(properties.categories || [], searchedCategories),
-    lat: properties.lat,
-    lon: properties.lon,
-  };
-}
-
-/**
- * Returns places around the given coordinates.
+ * Returns cleaned places around the given coordinates.
  * @param {{lat:number, lon:number}} coords
  * @param {string} categories Geoapify categories (comma separated)
+ * @param {{radius:number, limit?:number, strict?:boolean}} options strict = meeting-place rules
  */
-export async function getPlacesNearby(coords, categories, limit = PLACES_RESULT_LIMIT) {
+export async function getPlacesNearby(coords, categories, { radius, limit = PLACES_RESULT_LIMIT, strict = false }) {
   ensureApiKey();
   const params = new URLSearchParams({
     categories,
-    filter: `circle:${coords.lon},${coords.lat},${PLACES_SEARCH_RADIUS}`,
+    filter: `circle:${coords.lon},${coords.lat},${radius}`,
     bias: `proximity:${coords.lon},${coords.lat}`, // closest places first
     conditions: 'named', // only places that have a name
-    limit: String(limit),
+    // Ask for extra results because some are removed by the data-quality rules.
+    limit: String(limit + 10),
     apiKey: GEOAPIFY_API_KEY,
   });
 
   const data = await fetchJson(`${GEOAPIFY_PLACES_URL}?${params}`);
+  const searched = splitCategories(categories);
 
   return (data.features || [])
     .map((feature) => feature.properties)
-    // Skip whole regions/areas (e.g. a city boundary) - they are not places to visit.
-    .filter((properties) => !properties.categories?.includes('populated_place'))
-    .map((properties) => toPlace(properties, categories.split(',')));
-}
-
-/** Removes duplicates (same id, or same name at the same address). */
-function removeDuplicates(places) {
-  const seen = new Set();
-  return places.filter((place) => {
-    const key = `${place.name}|${place.address}`;
-    if (seen.has(place.id) || seen.has(key)) return false;
-    seen.add(place.id);
-    seen.add(key);
-    return true;
-  });
+    .map((properties) => ({ properties, category: getMatchedCategory(properties.categories || [], searched) }))
+    .filter(({ properties, category }) => !isExcluded(properties, category, strict))
+    .map(({ properties, category }) => toPlace(properties, category));
 }
 
 /**
  * Main helper used by the Explore page: city coordinates + mood -> places.
- * Searches the mood's main categories first, then tops up with the
- * fallback categories when the city has only a few main results.
+ * moodId "all" searches the main categories of every mood together.
+ * For one mood, the fallback categories top up cities with few main results.
  */
-export async function getPlacesForMood(coords, mood) {
-  let places = await getPlacesNearby(coords, mood.categories);
+export async function getPlacesForMood(coords, moodId, radius) {
+  if (moodId === 'all') {
+    const allCategories = MOODS.map((mood) => mood.categories).join(',');
+    const places = await getPlacesNearby(coords, allCategories, { radius, limit: PLACES_ALL_MOODS_LIMIT });
+    return removeDuplicates(places).slice(0, PLACES_ALL_MOODS_LIMIT);
+  }
+
+  const mood = MOODS.find((item) => item.id === moodId);
+  let places = await getPlacesNearby(coords, mood.categories, { radius });
 
   if (places.length < PLACES_MIN_BEFORE_FALLBACK && mood.fallbackCategories) {
-    const extraPlaces = await getPlacesNearby(coords, mood.fallbackCategories);
+    const extraPlaces = await getPlacesNearby(coords, mood.fallbackCategories, { radius });
     places = [...places, ...extraPlaces];
   }
 
-  return removeDuplicates(places).slice(0, PLACES_RESULT_LIMIT);
+  // Places found through this mood's search belong to this mood.
+  return removeDuplicates(places)
+    .slice(0, PLACES_RESULT_LIMIT)
+    .map((place) => ({ ...place, mood: moodId }));
+}
+
+/**
+ * Public meeting place suggestions for a group (Phase 3): busy public venues
+ * (cafés, malls, parks, museums...) near the city centre that fit the mood.
+ * Data comes live from Geoapify/OpenStreetMap - we never invent places, and the
+ * UI reminds organizers to check opening hours and access themselves.
+ */
+export async function getMeetingPlaces(city, moodId) {
+  const coords = await getCityCoordinates(city);
+  const options = { radius: 15000, limit: MEETING_PLACE_LIMIT, strict: true };
+  // Remove duplicates first (one venue can have several map entries), then count.
+  let places = removeDuplicates(
+    await getPlacesNearby(coords, MEETING_PLACE_CATEGORIES[moodId] || MEETING_PLACE_FALLBACK, options)
+  );
+
+  // Few venues for the mood (e.g. small cities): add busy malls and cafés.
+  if (places.length < 4) {
+    places = removeDuplicates([...places, ...(await getPlacesNearby(coords, MEETING_PLACE_FALLBACK, options))]);
+  }
+  return places.slice(0, MEETING_PLACE_LIMIT);
+}
+
+/** OpenStreetMap link for a place (free, no API key). */
+export function getMapUrl(place) {
+  return `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`;
 }

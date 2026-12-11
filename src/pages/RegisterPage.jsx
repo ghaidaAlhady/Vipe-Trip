@@ -1,16 +1,22 @@
 /**
  * Registration form. Creates a Firebase Auth account and a private profile document.
+ * Layout follows designs/login-and-register.png.
  */
+import { ArrowRight, Lock, Mail, User } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
 import FormField from '../components/common/FormField';
+import AuthLayout from '../components/layout/AuthLayout';
 import { useAuth } from '../hooks/useAuth';
+import { PROFILE_LIMITS } from '../utils/constants';
 import { getFirebaseErrorMessage } from '../utils/firebaseErrors';
 import {
+  PASSWORD_HINT,
   hasNoErrors,
   validateEmail,
+  validateMaxLength,
   validatePassword,
   validateRequired,
 } from '../utils/validators';
@@ -33,7 +39,9 @@ function RegisterPage() {
 
   function validate() {
     return {
-      displayName: validateRequired(form.displayName, 'Name'),
+      displayName:
+        validateRequired(form.displayName, 'Full name') ||
+        validateMaxLength(form.displayName.trim(), PROFILE_LIMITS.nameMax, 'Full name'),
       email: validateEmail(form.email),
       password: validatePassword(form.password),
       confirmPassword: !form.confirmPassword
@@ -66,16 +74,22 @@ function RegisterPage() {
   }
 
   return (
-    <section className="card auth-card">
-      <h1>Create your account</h1>
-      <Alert type="error">{submitError}</Alert>
-
-      <form className="form" onSubmit={handleSubmit} noValidate>
+    <AuthLayout
+      title="Create your account"
+      subtitle="Join VibeTrip in under a minute. Your profile stays private."
+      photoText="Create your VibeTrip account to bookmark spots across Saudi Arabia."
+    >
+      <form className="card auth-card form" onSubmit={handleSubmit} noValidate>
+        {!isFirebaseConfigured && <Alert type="info">Accounts are disabled until Firebase is configured.</Alert>}
+        <Alert type="error">{submitError}</Alert>
         <FormField
           id="displayName"
           name="displayName"
-          label="Name"
+          label="Full name"
+          icon={User}
+          placeholder="Your name"
           autoComplete="name"
+          maxLength={PROFILE_LIMITS.nameMax}
           value={form.displayName}
           onChange={handleChange}
           error={errors.displayName}
@@ -84,7 +98,9 @@ function RegisterPage() {
           id="email"
           name="email"
           type="email"
-          label="Email"
+          label="Email address"
+          icon={Mail}
+          placeholder="you@example.com"
           autoComplete="email"
           value={form.email}
           onChange={handleChange}
@@ -95,7 +111,10 @@ function RegisterPage() {
           name="password"
           type="password"
           label="Password"
+          icon={Lock}
+          placeholder="At least 8 characters"
           autoComplete="new-password"
+          hint={PASSWORD_HINT}
           value={form.password}
           onChange={handleChange}
           error={errors.password}
@@ -105,20 +124,24 @@ function RegisterPage() {
           name="confirmPassword"
           type="password"
           label="Confirm password"
+          icon={Lock}
+          placeholder="Re-enter your password"
           autoComplete="new-password"
           value={form.confirmPassword}
           onChange={handleChange}
           error={errors.confirmPassword}
         />
-        <Button type="submit" disabled={submitting || !isFirebaseConfigured}>
-          {submitting ? 'Creating account...' : 'Sign up'}
+        <Button type="submit" block disabled={submitting || !isFirebaseConfigured}>
+          {submitting ? 'Creating account...' : 'Create Account'}
+          <ArrowRight size={16} aria-hidden="true" />
         </Button>
       </form>
 
-      <p>
-        Already have an account? <Link to="/login">Log in</Link>
+      <p className="auth-switch">
+        Already have an account?
+        <Link to="/login">Log in</Link>
       </p>
-    </section>
+    </AuthLayout>
   );
 }
 
