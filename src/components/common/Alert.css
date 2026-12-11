@@ -1,0 +1,24 @@
+.alert {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  margin-bottom: var(--space-md);
+}
+
+.alert--error {
+  background: #fdecec;
+  border-color: #f5b5b5;
+  color: #8a1c1c;
+}
+
+.alert--success {
+  background: #e9f7ef;
+  border-color: #a7dcbc;
+  color: #1d6b3c;
+}
+
+.alert--info {
+  background: #eaf2fd;
+  border-color: #b3cdf2;
+  color: #1e4f8f;
+}
