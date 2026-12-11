@@ -1,12 +1,22 @@
 /** Shows the basic details of one suggested place. */
+
+/** Turns a category into a short label, e.g. "entertainment.theme_park" -> "theme park". */
+function getCategoryLabel(category) {
+  return category ? category.split('.').pop().replace(/_/g, ' ') : '';
+}
+
 function PlaceCard({ place }) {
-  // Turn "catering.cafe" into "cafe" for a short readable tag.
-  const mainCategory = place.categories[0]?.split('.').pop()?.replace(/_/g, ' ');
+  const categoryLabel = getCategoryLabel(place.category);
 
   return (
     <article className="card">
       <h3>{place.name}</h3>
-      {mainCategory && <p className="placeholder-note">{mainCategory}</p>}
+      {place.localName && (
+        <p lang="ar" dir="auto">
+          {place.localName}
+        </p>
+      )}
+      {categoryLabel && <p className="placeholder-note">{categoryLabel}</p>}
       <p>{place.address}</p>
     </article>
   );

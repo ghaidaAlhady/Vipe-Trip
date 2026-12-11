@@ -12,6 +12,7 @@ export async function fetchJson(url) {
   }
 
   if (!response.ok) {
+    if (response.status === 400) throw new Error('The request was invalid. Please check your search.');
     if (response.status === 401) throw new Error('The API key is missing or invalid.');
     if (response.status === 404) throw new Error('No results were found.');
     if (response.status === 429) throw new Error('Too many requests. Please try again later.');

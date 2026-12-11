@@ -20,11 +20,11 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 - [x] Proper navigation guards (`GuestRoute` keeps signed-in users away from login/register)
 
 ### External API Integration
-- [~] Geoapify Places API (mood → categories, city → coordinates) — service built; needs key to verify
+- [x] Geoapify Places + Geocoding API — verified live for 4 moods × 8 Saudi cities (all return results)
 - [~] OpenWeather API (current weather) — service built; needs key to verify
 - [x] Error handling for API calls (shared `fetchJson`, friendly messages)
 - [x] Loading states and user feedback
-- [~] Data processing and display (places simplified to cards, indoor/outdoor hint)
+- [~] Data processing and display (places → cards with English/local name and category; weather pending key)
 
 ## 2. Instructor technical specifications
 - [x] React (latest), React Router, CSS3, Hooks + Context API, fetch()
@@ -44,7 +44,7 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 
 ## 3. Proposal features (VibeTrip-specific)
 - [~] User accounts: register, log in, log out verified; profile editing pending
-- [~] Mood selection: Relax, Adventure, Fun, Culture
+- [x] Mood selection: Relax, Adventure, Fun, Culture (Home → Explore preselects mood)
 - [ ] Personalized outing suggestions by **mood, city, available time and budget** (mood + city done)
 - [ ] Social mood groups: create group with mood, city, date, max participants (≤10), description
 - [ ] Find and join groups: browse by mood/city, see available spots, request to join

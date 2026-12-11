@@ -42,7 +42,7 @@ function ExplorePage() {
 
     // Run both requests at the same time; one failing should not hide the other.
     const [placesResult, weatherResult] = await Promise.allSettled([
-      getPlacesForMood(city, selectedMood.categories),
+      getPlacesForMood(city, selectedMood),
       getCurrentWeather(city),
     ]);
 

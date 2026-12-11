@@ -24,7 +24,8 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 - [x] `.env.example`, `.gitignore`, `firestore.rules`, `vercel.json`, `public/_redirects`
 - [x] Git initialised; lint + build + dev server verified
 - [x] Firebase project, Email/Password auth, Firestore (production mode) + rules — verified with a 21-check browser test (2026-12-11)
-- [ ] **Needs team:** Geoapify + OpenWeather free API keys in `.env`; verify mood categories return good results
+- [x] Geoapify key added; mood categories tuned and verified across 8 Saudi cities (2026-12-11)
+- [ ] **Needs team:** OpenWeather free API key in `.env`; verify weather card
 
 ## Phase 2 — Places, weather & plans (Week 12)
 - [ ] Explore filters: available time (e.g. 1–2h, half day, full day) and budget (free / low / medium)
@@ -57,7 +58,15 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 - [ ] 5–10 minute video demo
 - [ ] Live presentation rehearsal
 
+## Known data limitations (Geoapify / OpenStreetMap)
+- Many place names exist only in Arabic; we show the English name when available plus the local name.
+- Some tags are imperfect: e.g. Safa/Marwa are tagged as mountain peaks (Adventure in Makkah), and
+  Prophet's Mosque doors are tagged as city gates (Culture in Madinah). Revisit in Phase 2 if needed.
+- Small cities (AlUla) have few results for some moods; fallback categories top them up.
+
 ## Decisions log
+- 2026-12-11: Moods use main + fallback Geoapify categories, 20 km radius, `conditions=named`.
+  Avoided `tourism.attraction` (mostly street artwork) and generic `tourism.sights` as main categories.
 - 2026-12-11: Auth actions (register/login/logout) live in AuthProvider; sign-up publishes the user only after display name + Firestore profile are saved.
 - 2026-12-11: JavaScript (not TypeScript), plain CSS3, no UI framework — matches proposal and student audience.
 - 2026-12-11: Protected pages: Explore, Groups, Create Group, Group Details, Profile. Public: Home, Login, Register.
