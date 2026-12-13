@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { PHOTOS } from '../../data/photos';
 import BrandLogo from '../common/BrandLogo';
 import PhotoCredit from '../common/PhotoCredit';
+import ResponsivePhoto from '../common/ResponsivePhoto';
 import './AuthLayout.css';
 
 const photo = PHOTOS['jeddah-al-balad'];
@@ -15,7 +16,7 @@ function AuthLayout({ title, subtitle, photoText, children }) {
   return (
     <div className="auth-layout">
       <aside className="auth-layout__photo">
-        <img src={photo.src} alt={photo.alt} />
+        <ResponsivePhoto photo={photo} sizes="(max-width: 960px) 100vw, 1200px" priority />
         <div className="auth-layout__overlay" aria-hidden="true" />
         <div className="auth-layout__photo-top">
           <BrandLogo light showTagline={false} />
@@ -30,7 +31,7 @@ function AuthLayout({ title, subtitle, photoText, children }) {
         </div>
       </aside>
 
-      <main id="main-content" className="auth-layout__main">
+      <main id="main-content" className="auth-layout__main" tabIndex={-1}>
         <div className="auth-layout__content">
           <Link to="/" className="link-arrow">
             <ArrowLeft size={16} aria-hidden="true" />

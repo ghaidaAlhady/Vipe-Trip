@@ -7,6 +7,7 @@ import { PHOTOS } from '../../data/photos';
 import { useCityWeather } from '../../hooks/useCityWeather';
 import MoodBadge from '../common/MoodBadge';
 import PhotoCredit from '../common/PhotoCredit';
+import ResponsivePhoto from '../common/ResponsivePhoto';
 
 function DestinationCard({ destination }) {
   const photo = PHOTOS[destination.photoId];
@@ -15,7 +16,7 @@ function DestinationCard({ destination }) {
   return (
     <article className="destination-card">
       <div className="destination-card__image">
-        <img src={photo.src} alt={photo.alt} loading="lazy" />
+        <ResponsivePhoto photo={photo} sizes="(max-width: 720px) 100vw, 380px" />
         <PhotoCredit photo={photo} className="destination-card__credit" />
       </div>
       <div className="destination-card__body">
@@ -23,7 +24,7 @@ function DestinationCard({ destination }) {
           <MoodBadge mood={destination.mood} />
           {/* Live temperature only - nothing is shown until real data arrives. */}
           {weather && (
-            <span className="text-mono" aria-label={`Live weather: ${weather.temperature} degrees, ${weather.description}`}>
+            <span className="text-mono" title={`Live weather: ${weather.description}`}>
               {weather.temperature}°C {weather.main}
             </span>
           )}

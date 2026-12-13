@@ -1,49 +1,28 @@
 /**
- * Image area of a place card.
- * - If the place has a verified photo (linked through its own Wikidata entry), show it with credit.
- * - Otherwise show a clearly generic illustration for its category (never a random photo).
+ * Image area of a place card (always the same size, so cards line up).
+ * - Verified photo of this exact place (see services/photoService.js): shown with its credit.
+ * - Otherwise, or if the photo fails to load: a labelled illustration for its category.
  */
-import {
-  Coffee,
-  Dumbbell,
-  Film,
-  Landmark,
-  MapPin,
-  Mountain,
-  ShoppingBag,
-  Trees,
-  Utensils,
-} from 'lucide-react';
+import { useState } from 'react';
 import PhotoCredit from '../common/PhotoCredit';
-
-const GROUP_ICONS = {
-  'Parks & nature': Trees,
-  Heritage: Landmark,
-  'Museums & arts': Landmark,
-  Entertainment: Film,
-  'Sports & active': Dumbbell,
-  'Cafés & food': Coffee,
-  Shopping: ShoppingBag,
-};
+import PlaceIllustration from './PlaceIllustration';
 
 function PlaceImage({ place, photo }) {
-  if (photo) {
-    return (
-      <div className="place-image">
-        <img src={photo.url} alt={`Photo of ${place.name}`} loading="lazy" />
-        <PhotoCredit photo={photo} className="place-image__credit" />
-      </div>
-    );
-  }
+  const [failedUrl, setFailedUrl] = useState('');
 
-  let Icon = GROUP_ICONS[place.info.group] || MapPin;
-  if (place.info.label === 'Mountain') Icon = Mountain;
-  if (place.info.label === 'Restaurant') Icon = Utensils;
+  if (!photo || photo.url === failedUrl) return <PlaceIllustration place={place} />;
 
   return (
-    <div className={`place-image place-image--generic place-image--${place.mood}`}>
-      <Icon size={44} strokeWidth={1.5} aria-hidden="true" />
-      <span className="place-image__note">Generic {place.info.label.toLowerCase()} illustration</span>
+    <div className="place-image">
+      <img
+        src={photo.url}
+        alt={`Photo of ${place.name}`}
+        width="500"
+        height="250"
+        loading="lazy"
+        onError={() => setFailedUrl(photo.url)}
+      />
+      <PhotoCredit photo={photo} className="place-image__credit" />
     </div>
   );
 }

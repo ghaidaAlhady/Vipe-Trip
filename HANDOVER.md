@@ -1,8 +1,8 @@
-# VibeTrip — Team Handover (end of Phase 3)
+# VibeTrip — Team Handover (end of Phase 4)
 
 Everything you need to run, understand and continue VibeTrip.
-Status on 2026-12-12: **Phases 1–3 are done and tested.** Phase 4 (quality and deployment) and
-Phase 5 (delivery) are next.
+Status on 2026-12-13: **Phases 1–4 are built and tested.** The app is **not deployed yet**. Deployment
+([DEPLOYMENT.md](DEPLOYMENT.md)) and Phase 5 (delivery) are next.
 
 > **Private handover.** This package includes our real `.env` file (Firebase, Geoapify and OpenWeather
 > keys). Share it only with teammates. Never commit `.env`, post it in a chat group or upload it anywhere
@@ -13,7 +13,7 @@ Phase 5 (delivery) are next.
 ## 1. Run it on your computer (about 5 minutes)
 
 **You need:**
-- **Node.js 20.19+ or 22.12+.** Check with `node -v`; any current LTS works.
+- **Node.js 22.12 or newer.** Check with `node -v`.
 - **npm.** It comes with Node.
 
 **Steps:**
@@ -43,6 +43,7 @@ Other commands:
 | `npm run test:unit` | Fast unit tests (no browser, no internet) |
 | `npm run test:rules` | Firestore security-rule tests against the live project |
 | `npm run test:e2e` | All browser tests (keep `npm run dev` running in another terminal) |
+| `npm run measure` | Performance of the production build (run `npm run build` first) |
 | `npm run screenshots` | Desktop and mobile screenshots into `test-results/` |
 
 ---
@@ -103,22 +104,47 @@ Other commands:
 
 All of these rules are enforced in `firestore.rules`, not just by hiding buttons.
 
+### Phase 4 — Quality
+- **Speed:** pages load when they are opened, photos come in the right size, and repeated searches are remembered.
+- **Place cards:** verified photos where they exist; otherwise a drawing with its own icon per category, labelled
+  "not a photo".
+- **Every screen size and the keyboard:** all pages checked from 320 to 1366 px and with axe-core.
+- **Fixes:** the full list is in `IMPLEMENTATION_PLAN.md` → Phase 4.
+- The Firestore rules and data model did not change.
+
 ---
 
-## 3. Test results (last full run: 2026-12-12)
-
-Browser tests ran in Microsoft Edge at desktop (1366px) and mobile (390px) widths.
+## 3. Test results (2026-12-13)
 
 | Suite | Result |
 |---|---|
-| Firestore rules — profiles and saved plans (`tests/e2e/rules.test.mjs`) | 39/39 |
-| Firestore rules — groups and join requests (`tests/e2e/groups-rules.test.mjs`, 4 accounts) | 66/66 |
-| Auth (`auth.test.mjs`) | 18/18 |
-| Explore, all 8 cities × 4 moods (`explore.test.mjs`, `E2E_FULL=1`) | 27/27 |
-| Profile and saved plans (`profile.test.mjs`) | 17/17 |
-| Groups workflow (`groups.test.mjs`, 5 accounts) | 51/51 |
-| Unit tests (`tests/unit/`) | 21/21 |
-| Lint / production build | clean / passes (only a bundle-size warning) |
+| Firestore rules: profiles and saved plans | 39/39 |
+| Firestore rules: groups and join requests | 66/66 |
+| Auth | 18/18 |
+| Explore, all 8 cities × 4 moods (`E2E_FULL=1`) | 27/27 |
+| Profile and saved plans | 17/17 |
+| Groups workflow (5 accounts) | 51/51 |
+| Responsive and accessibility (new, 10 pages × 5 widths, axe-core) | 34/34 |
+| Edge cases (new: withdraw, privacy sharing, offline, broken photos) | 11/11 |
+| Unit tests | 34/34 |
+| **Total** | **297/297** |
+| Auth, Profile, Explore, Responsive again on the production build | 95/95 |
+| Lint / production build | clean / passes without warnings |
+
+### Performance
+| Measured on the production build | Before | After | Change |
+|---|---|---|---|
+| Main JavaScript file (gzip) | 291 KB | 128 KB | −56% |
+| Home on a phone: total download | 1,853 KB | 808 KB | −56% |
+| Home on a phone: images | 1,299 KB | 413 KB | −68% |
+| Home on a phone: main content visible (LCP) | 12.7 s | 5.1 s | −60% |
+| Home on desktop: total download | 2,170 KB | 707 KB | −67% |
+| Home on desktop: LCP | 14.1 s | 4.9 s | −65% |
+| Login on a phone: LCP | 7.5 s | 3.8 s | −49% |
+| API requests in the same Explore session | 16 | 7 | −56% |
+
+Simulated slow 4G (1.6 Mbit/s, 150 ms) and a 4x slower processor; median of 3 runs; `npm run measure`.
+Real connections are faster. Use the numbers to compare versions, not as real loading times.
 
 **About the tests:**
 - **Browsers:** they use `playwright-core` with the browser already on your computer: Edge on Windows,
@@ -169,6 +195,8 @@ docs/requirements proposal PDF and instructor requirement screenshots
 - `CLAUDE.md`: coding rules and design system. Read it before changing anything.
 - `REQUIREMENTS.md`: the requirement checklist.
 - `IMPLEMENTATION_PLAN.md`: phase-by-phase progress, decisions and detailed test results.
+- `DEPLOYMENT.md`: how to put the app online.
+- `MANUAL_TEST_CHECKLIST.md`: how to test the app by hand.
 
 ---
 
@@ -176,7 +204,8 @@ docs/requirements proposal PDF and instructor requirement screenshots
 
 - **Places data:**
   - Cost, opening hours and visit length are category **estimates**; the Geoapify free plan has no prices.
-  - Most places have no photo of their own, so they show a labelled generic illustration.
+  - Only about 4% of places have a photo of their own; the others show a labelled illustration.
+  - Place names, categories and addresses come from OpenStreetMap and can be wrong or outdated.
 - **Groups:**
   - No live updates or notifications: a request's new status shows when the group or Profile page is opened.
   - Members can't leave a group, and organizers can't remove an accepted member.
@@ -187,7 +216,8 @@ docs/requirements proposal PDF and instructor requirement screenshots
   cities such as AlUla have only 2–3.
 - **Scale:** the Groups page loads all active groups at once, with no paging.
 - **Cities:** only the 8 preset Saudi cities; free-text city search was deferred.
-- **Performance:** the JavaScript bundle is about 960 KB and the hero photo about 1 MB (Phase 4).
+- **Accessibility:** not yet tested with a real screen reader or on a real phone.
+- **Cached results:** places and weather can be up to 10 minutes old; reload the page for new data.
 - **Git history:** the GitHub repository is not published yet. This ZIP has no history, so **don't start a
   separate repository**. Wait for the shared repo, then commit there.
 
@@ -195,16 +225,11 @@ docs/requirements proposal PDF and instructor requirement screenshots
 
 ## 7. Remaining work
 
-### Phase 4 — Quality and deployment (Week 14)
-- [ ] Lazy-load routes (`React.lazy`) to shrink the bundle, and serve a smaller hero photo.
-- [ ] Responsive pass on tablet widths, and a final mobile check of every page.
-- [ ] Accessibility audit: keyboard-only use, colour contrast, screen-reader labels, especially on the group pages.
-- [ ] Manual test checklist for every feature, run by each teammate.
-- [ ] Deploy to Vercel or Netlify:
-  - Add the 8 `VITE_*` variables in the hosting dashboard.
-  - Add the live domain to Firebase → Authentication → Settings → Authorized domains.
-  - Restrict the API keys to that domain where the provider allows it.
-- [ ] Optional, if time allows: free-text city search, leaving a group, and live status updates.
+### Phase 4 — what is left
+- [ ] Each teammate runs [MANUAL_TEST_CHECKLIST.md](MANUAL_TEST_CHECKLIST.md), including one real phone.
+- [ ] Deploy by following [DEPLOYMENT.md](DEPLOYMENT.md). **Read step 1 first:** the project folder may be inside a
+      larger Git repository.
+- [ ] Optional: free-text city search, leaving a group, live status updates.
 
 ### Phase 5 — Delivery (Week 15)
 - [ ] README: final screenshots, the live link, team roles and individual contributions.

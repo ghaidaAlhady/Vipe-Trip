@@ -120,14 +120,11 @@ function ExplorePage() {
     };
   }, [filters.city]);
 
-  // 3. Verified photos (Wikidata/Commons) for places that have a Wikidata id.
+  // 3. Verified photos (Wikimedia Commons), keyed by place id.
   //    Optional extra: if it fails, cards simply keep their generic illustration.
   useEffect(() => {
     let ignore = false;
-    const ids = places.map((place) => place.wikidataId).filter(Boolean);
-    if (ids.length === 0) return undefined;
-
-    getPlacePhotos(ids)
+    getPlacePhotos(places)
       .then((result) => {
         if (!ignore) setPhotos((current) => ({ ...current, ...result }));
       })
@@ -188,8 +185,8 @@ function ExplorePage() {
         <div>
           <h1 className="text-headline-lg">Explore places in Saudi Arabia</h1>
           <p className="page-header__subtitle">
-            Live Geoapify places filtered by your mood, city, SAR budget and available time — paired
-            with live OpenWeather conditions.
+            Real places filtered by your mood, city, SAR budget and available time — paired with live
+            weather conditions.
           </p>
         </div>
         {weather && <WeatherCard weather={weather} />}
@@ -212,10 +209,13 @@ function ExplorePage() {
 
       <section
         className="explore-results"
-        aria-label="Results"
+        aria-labelledby="results-title"
         aria-busy={placesLoading}
         data-loaded-for={loadedFor}
       >
+        <h2 id="results-title" className="sr-only">
+          Suggested places
+        </h2>
         {placesLoading && <Loader message="Finding places for you..." />}
 
         {!placesLoading && placesError && <Alert type="error">{placesError}</Alert>}
@@ -247,7 +247,7 @@ function ExplorePage() {
               <PlaceCard
                 key={place.id}
                 place={place}
-                photo={photos[place.wikidataId]}
+                photo={photos[place.id]}
                 saved={savedPlaceIds.has(place.id)}
                 saving={savingIds.has(place.id)}
                 onToggleSave={handleToggleSave}

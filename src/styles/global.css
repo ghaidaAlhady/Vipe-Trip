@@ -23,6 +23,8 @@
   --color-outline: #85948e;
   --color-border: #d7e6df;
   --color-on-primary: #ffffff;
+  --color-photo-label: rgba(32, 45, 41, 0.78); /* behind white text on photos */
+  --color-focus: var(--color-primary); /* keyboard focus ring (Peach on dark areas) */
 
   /* Feedback */
   --color-error: #ba1a1a;
@@ -93,6 +95,7 @@ body {
 
 img {
   max-width: 100%;
+  height: auto; /* keeps the proportions when width/height attributes are set */
   display: block;
 }
 
@@ -118,8 +121,13 @@ a {
 
 /* Visible keyboard focus everywhere */
 :focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* Receives focus after a page change (RouteEffects), but it is not a control. */
+#main-content:focus {
+  outline: none;
 }
 
 .sr-only {
@@ -580,7 +588,7 @@ a {
 .form-field select,
 .form-field textarea {
   width: 100%;
-  min-height: 46px;
+  min-height: 50px; /* same height for inputs and selects */
   padding: 11px 14px;
   font: inherit;
   font-size: 15px;
@@ -610,7 +618,7 @@ a {
 .form-field textarea:focus {
   border-color: var(--color-primary);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(23, 76, 67, 0.18);
+  box-shadow: 0 0 0 2px var(--color-primary);
 }
 
 .form-field [aria-invalid='true'] {
@@ -631,6 +639,17 @@ a {
 }
 
 /* ---------- Misc ---------- */
+.page-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}
+
+.error-page {
+  padding-top: var(--space-section);
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -650,6 +669,7 @@ a {
 
 .mono {
   font-family: var(--font-mono);
+  font-synthesis: none; /* only weight 500 is loaded: avoid smeared fake bold digits */
 }
 
 /* Photo attribution (CC BY licences) */

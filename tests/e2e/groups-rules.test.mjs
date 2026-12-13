@@ -15,6 +15,7 @@ import {
   createTestUser,
   deleteTestUser,
   firestore,
+  getServerTime,
   queryDocs,
   queryWhere,
 } from './helpers.mjs';
@@ -250,7 +251,7 @@ try {
   const g4 = `${RUN}_g4`;
   expectStatus(
     'Organizer creates a group starting in a few seconds',
-    await createGroup(g4, groupFor(organizer, { dateTime: new Date(Date.now() + 8000) })),
+    await createGroup(g4, groupFor(organizer, { dateTime: new Date((await getServerTime()) + 8000) })),
     ALLOWED,
   );
   await new Promise((resolve) => setTimeout(resolve, 10000));

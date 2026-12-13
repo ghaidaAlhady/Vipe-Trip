@@ -6,6 +6,7 @@
 import { Send } from 'lucide-react';
 import { useState } from 'react';
 import { CITIES, GROUP_LIMITS, MAX_GROUP_SIZE, MIN_GROUP_SIZE, MOODS } from '../../utils/constants';
+import { focusFirstError } from '../../utils/focusFirstError';
 import { saudiToday, toSaudiDate } from '../../utils/groupUtils';
 import { hasNoErrors, validateGroup } from '../../utils/validators';
 import Alert from '../common/Alert';
@@ -57,9 +58,7 @@ function GroupForm({ initialValues = EMPTY_GROUP_FORM, memberCount = 1, submitti
     const nextErrors = validateGroup(values, { memberCount });
     setErrors(nextErrors);
     if (!hasNoErrors(nextErrors)) {
-      // Move keyboard focus to the first invalid field.
-      const firstInvalid = Object.keys(FIELD_IDS).find((name) => nextErrors[name]);
-      if (firstInvalid) document.getElementById(FIELD_IDS[firstInvalid])?.focus();
+      focusFirstError(nextErrors, FIELD_IDS);
       return;
     }
     onSubmit({ ...values, dateTime: toSaudiDate(values.date, values.time) });

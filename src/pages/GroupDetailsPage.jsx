@@ -177,7 +177,7 @@ function GroupDetailsPage() {
 
       <div className="group-details__layout">
         <div className="group-details__main">
-          {editing ? (
+          {editing && group.status === 'active' ? (
             <section className="card details-card" aria-labelledby="edit-title">
               <h1 id="edit-title" className="text-headline-md">
                 Edit group

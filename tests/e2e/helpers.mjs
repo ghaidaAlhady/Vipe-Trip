@@ -33,6 +33,15 @@ const env = loadEnv();
 const FIREBASE_KEY = env.VITE_FIREBASE_API_KEY;
 export const PROJECT_ID = env.VITE_FIREBASE_PROJECT_ID;
 
+/**
+ * Current time on Google's servers, in ms. Firestore rules compare dates with the server
+ * clock, so tests that wait for a date to pass must not trust this computer's clock.
+ */
+export async function getServerTime() {
+  const response = await fetch('https://firestore.googleapis.com/', { method: 'HEAD' });
+  return new Date(response.headers.get('date')).getTime();
+}
+
 /** Launches a local browser. Uses Edge on Windows, Chrome elsewhere (override with E2E_BROWSER). */
 export async function launchBrowser() {
   const channel = process.env.E2E_BROWSER || (process.platform === 'win32' ? 'msedge' : 'chrome');

@@ -5,7 +5,11 @@
  */
 import { OPENWEATHER_API_KEY, OPENWEATHER_URL } from '../config/apiConfig';
 import { getActivityAdvice } from '../utils/weatherAdvice';
+import { createRequestCache } from '../utils/requestCache';
 import { fetchJson } from './apiClient';
+
+// OpenWeather updates about every 10 minutes, so asking more often gives the same answer.
+const cachedRequest = createRequestCache(10 * 60 * 1000);
 
 /**
  * Returns a simplified weather object (metric units).
@@ -22,7 +26,7 @@ export async function getCurrentWeather(location) {
     units: 'metric',
     appid: OPENWEATHER_API_KEY,
   });
-  const data = await fetchJson(`${OPENWEATHER_URL}?${params}`);
+  const data = await cachedRequest(`${OPENWEATHER_URL}?${params}`, () => fetchJson(`${OPENWEATHER_URL}?${params}`));
 
   const condition = data.weather?.[0] || {};
   const weather = {

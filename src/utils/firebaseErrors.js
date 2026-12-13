@@ -4,7 +4,7 @@
 const MESSAGES = {
   'auth/email-already-in-use': 'An account with this email already exists.',
   'auth/invalid-email': 'The email address is not valid.',
-  'auth/weak-password': 'Password must be at least 6 characters.',
+  'auth/weak-password': 'Password must be at least 8 characters, with letters and numbers.',
   'auth/invalid-credential': 'Incorrect email or password.',
   'auth/user-not-found': 'Incorrect email or password.',
   'auth/wrong-password': 'Incorrect email or password.',

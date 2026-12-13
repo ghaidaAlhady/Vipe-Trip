@@ -3,6 +3,7 @@
  */
 import { useState } from 'react';
 import { CITIES, MOODS, PROFILE_LIMITS } from '../../utils/constants';
+import { focusFirstError } from '../../utils/focusFirstError';
 import { hasNoErrors, validateMaxLength, validateRequired } from '../../utils/validators';
 import Button from '../common/Button';
 import FormField from '../common/FormField';
@@ -40,7 +41,10 @@ function ProfileEditForm({ profile, saving, onSave, onCancel }) {
       bio: validateMaxLength(form.bio.trim(), PROFILE_LIMITS.bioMax, 'Bio'),
     };
     setErrors(newErrors);
-    if (!hasNoErrors(newErrors)) return;
+    if (!hasNoErrors(newErrors)) {
+      focusFirstError(newErrors, { displayName: 'profile-name', bio: 'profile-bio' });
+      return;
+    }
 
     onSave({ ...form, displayName: name, bio: form.bio.trim() });
   }

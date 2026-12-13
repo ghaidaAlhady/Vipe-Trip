@@ -49,6 +49,7 @@ npm run lint       # oxlint
 npm run test:unit  # pure-function tests (node --test)
 npm run test:rules # Firestore security rules: profiles/plans + groups/join requests (live project, throwaway accounts)
 npm run test:e2e   # all browser suites — needs `npm run dev` running; E2E_FULL=1 for 8 cities x 4 moods
+npm run measure    # download size, FCP/LCP and API request counts of the production build (run `npm run build` first)
 npm run screenshots # desktop + mobile screenshots into test-results/
 ```
 
@@ -56,18 +57,20 @@ npm run screenshots # desktop + mobile screenshots into test-results/
 ```
 src/
   components/
-    common/     Reusable UI: BrandLogo, Button, FormField, Alert, Loader, Toggle, MoodIcon, MoodBadge,
-                PhotoCredit, PageHeader
-    layout/     Layout, Navbar (auth-aware), Footer, AuthLayout (login/register split screen)
+    common/     Reusable UI: BrandLogo, Button, FormField, Alert, Loader, PageLoader, Toggle, MoodIcon, MoodBadge,
+                PhotoCredit, ResponsivePhoto, PageHeader, ErrorBoundary
+    layout/     Layout, Navbar (auth-aware), Footer, AuthLayout (login/register split screen),
+                RouteEffects (tab title, scroll to top and focus on page change)
     home/       MoodCards, DestinationCard
     explore/    ExploreFilters
     groups/     GroupCard, GroupFilters, GroupForm, MeetingPlacePicker, ParticipantList,
                 JoinRequestList, MembershipPanel, GroupStatusBadge, RequestStatusBadge
     profile/    ProfileEditForm, SavedPlanCard, PrivacySettings, ProfileGroups
     routing/    ProtectedRoute, GuestRoute (navigation guards)
-    places/     PlaceCard, PlaceImage
+    places/     PlaceCard, PlaceImage, PlaceIllustration + categoryVisuals (icon and scene per category),
+                illustrationScenes, BowlingIcon, ObeliskIcon
     weather/    WeatherCard
-  config/       firebase.js (auth/db instances), apiConfig.js (API URLs + keys)
+  config/       firebase.js (app + auth), firestore.js (db), apiConfig.js (API URLs + keys)
   context/      authContext.js + AuthProvider.jsx
   data/         photos.js (licensed photos + credits), destinations.js (Home featured destinations)
   hooks/        useAuth, useSavedPlans, useCityWeather, useMyGroups
@@ -76,11 +79,15 @@ src/
   styles/       global.css (design tokens + shared classes)
   utils/        constants (moods, cities, time/budget options), validators, placeInfo (category estimates),
                 placeFilters, groupUtils (Saudi time, group status, group filters), format,
-                weatherAdvice, error message helpers
-public/images/photos/  Licensed Saudi photos (credits in src/data/photos.js and /credits page)
+                weatherAdvice, photoRules (is it really a photo of this place?), requestCache, geo,
+                pageTitles, focusFirstError, error message helpers
+public/images/photos/  Licensed Saudi photos as WebP, "<id>-<width>.webp" (credits in src/data/photos.js and /credits)
+docs/photo-originals/  Full-size originals of those photos (not published)
 firestore.rules Firestore security rules (paste into Firebase console)
 tests/unit/     node --test unit tests
-tests/e2e/      Browser (playwright-core) + Firestore rules tests; credentials come from .env at runtime
+tests/e2e/      Browser (playwright-core) + Firestore rules tests; credentials come from .env at runtime.
+                responsive.test.mjs checks every page at 5 widths and runs axe-core (dev dependency)
+tests/perf/     measure.mjs - performance of the production build
 designs/        Approved Google Stitch screenshots + exported HTML (design reference)
 docs/requirements/  Proposal PDF and instructor screenshots
 ```
@@ -102,7 +109,9 @@ group-details, design-system) and `designs/stitch-export-login.html`.
     Cost/hours/visit length are category **estimates** and must be labelled "Est.".
   - Photos: only accurate, freely licensed images (Wikimedia Commons) with author + licence credit
     (`src/data/photos.js`, `/credits`). Never attach an unrelated photo to a real place; places without a
-    verified (Wikidata) image get a clearly generic category illustration.
+    verified photo get a category illustration labelled "not a photo". Photos must pass `utils/photoRules.js`: the
+    Wikidata link can point to a battle, a person or an aircraft model instead of the place. Never weaken these
+    rules: without them the app showed a painting depicting the Prophet (peace be upon him) for a historic site.
   - Navigation is auth-aware; organizer controls only for the real organizer, never a join button for them.
   - Never show private email addresses (except to the owner) or live locations.
   - Every visible control must work — omit features (e.g. email notifications) until implemented.
@@ -114,6 +123,11 @@ group-details, design-system) and `designs/stitch-export-login.html`.
 - Keep API and Firestore logic in `src/services/`; pages call services and manage UI state.
 - Every async action must show a **loading state** and a **friendly error message** (use `Loader` and `Alert`).
 - Validate forms client-side with `src/utils/validators.js` and show inline errors via `FormField`.
+- **Performance:** every page except Home is loaded with `React.lazy` in `App.jsx`. Import Firestore only in services,
+  from `firebase/firestore/lite`, and never from Home, Layout or AuthProvider. Use `ResponsivePhoto` for our photos
+  and `createRequestCache` for repeated API requests.
+- **After rewriting a file while `npm run dev` runs,** Vite may serve an empty module ("does not provide an export").
+  Save the file again.
 - Use CSS variables from `global.css`; no inline hex colors in components.
 - Accessibility: labels for all inputs, `alt` text, `aria-*` where needed, visible focus, keyboard-usable controls.
 - Secrets only in `.env` (never committed). Only `VITE_` variables reach the browser.
@@ -146,6 +160,7 @@ group-details, design-system) and `designs/stitch-export-login.html`.
 
 ## Workflow
 - Track progress in `IMPLEMENTATION_PLAN.md`; tick items in `REQUIREMENTS.md` only when verified working.
+- Deployment steps are in `DEPLOYMENT.md`, hand testing in `MANUAL_TEST_CHECKLIST.md`.
 - Run `npm run lint` and `npm run build` before committing.
 - Run `npm run test:unit` and the relevant `tests/e2e` suite after changing a feature; never put credentials in tests.
 - After changing `firestore.rules`, publish them in the console and run `npm run test:rules` (profiles, plans, groups).

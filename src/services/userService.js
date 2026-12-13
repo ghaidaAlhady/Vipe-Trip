@@ -2,8 +2,8 @@
  * Firestore helpers for user profiles (collection: "users").
  * Profiles are private: only the owner can read or edit them (see firestore.rules).
  */
-import { doc, runTransaction, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { doc, runTransaction, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore/lite';
+import { db } from '../config/firestore';
 
 // Default privacy settings: share nothing until the user opts in (proposal section 5).
 export const DEFAULT_PRIVACY = { showCity: false, showFavoriteMoods: false };

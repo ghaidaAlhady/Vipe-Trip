@@ -1,4 +1,5 @@
 .hero {
+  --color-focus: var(--color-accent);
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -87,6 +88,7 @@
 .destination-card__image {
   position: relative;
   aspect-ratio: 16 / 10;
+  overflow: hidden; /* keeps every photo exactly 16:10 */
 }
 
 .destination-card__image img {
@@ -101,7 +103,7 @@
   bottom: 8px;
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  background: rgba(32, 45, 41, 0.6);
+  background: var(--color-photo-label);
 }
 
 .destination-card__body {
@@ -166,6 +168,7 @@
 }
 
 .groups-teaser {
+  --color-focus: var(--color-accent);
   display: grid;
   grid-template-columns: 1.3fr 1fr;
   gap: var(--space-xl);
@@ -225,9 +228,15 @@
 }
 
 @media (max-width: 960px) {
+  /* Tablet: keep three columns, with less padding inside the cards. */
   .destination-grid,
   .steps {
-    grid-template-columns: 1fr;
+    gap: var(--space-md);
+  }
+
+  .destination-card__body,
+  .step {
+    padding: var(--space-md);
   }
 
   .groups-teaser {
@@ -237,9 +246,15 @@
 }
 
 @media (max-width: 720px) {
+  .destination-grid,
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
   .hero {
     min-height: 460px;
     padding: var(--space-lg);
+    padding-bottom: 52px; /* room for the photo credit below the buttons */
   }
 }
 

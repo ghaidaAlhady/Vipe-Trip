@@ -1,10 +1,13 @@
 /**
  * Shared page layout: navbar on top, page content in the middle, footer at the bottom.
- * <Outlet /> renders the page that matches the current route.
+ * <Outlet /> renders the page that matches the current route. Pages are downloaded when they are
+ * first opened (see App.jsx); <Suspense> shows a loading message meanwhile.
  */
+import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import Alert from '../common/Alert';
+import PageLoader from '../common/PageLoader';
 import Footer from './Footer';
 import Navbar from './Navbar';
 
@@ -17,7 +20,7 @@ function Layout() {
         Skip to content
       </a>
       <Navbar />
-      <main id="main-content" className="app-main">
+      <main id="main-content" className="app-main" tabIndex={-1}>
         <div className="container">
           {!isFirebaseConfigured && (
             <Alert type="info">
@@ -26,7 +29,9 @@ function Layout() {
             </Alert>
           )}
         </div>
-        <Outlet />
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
     </div>

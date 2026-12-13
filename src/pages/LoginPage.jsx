@@ -11,6 +11,7 @@ import FormField from '../components/common/FormField';
 import AuthLayout from '../components/layout/AuthLayout';
 import { useAuth } from '../hooks/useAuth';
 import { getFirebaseErrorMessage } from '../utils/firebaseErrors';
+import { focusFirstError } from '../utils/focusFirstError';
 import { hasNoErrors, validateEmail, validateRequired } from '../utils/validators';
 
 function LoginPage() {
@@ -38,7 +39,10 @@ function LoginPage() {
       password: validateRequired(form.password, 'Password'),
     };
     setErrors(newErrors);
-    if (!hasNoErrors(newErrors)) return;
+    if (!hasNoErrors(newErrors)) {
+      focusFirstError(newErrors, { email: 'email', password: 'password' });
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError('');

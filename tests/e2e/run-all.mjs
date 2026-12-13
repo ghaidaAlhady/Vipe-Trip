@@ -14,6 +14,8 @@ const suites = [
   'explore.test.mjs',
   'profile.test.mjs',
   'groups.test.mjs',
+  'responsive.test.mjs',
+  'edge-cases.test.mjs',
 ];
 const summary = [];
 

@@ -1,12 +1,16 @@
 /**
- * Licensed destination photographs (Wikimedia Commons), downloaded into public/images/photos.
+ * Licensed destination photographs (Wikimedia Commons). Each one is published as compressed WebP
+ * files named "<id>-<width>.webp" in public/images/photos; `widths` lists the available sizes
+ * (shown with components/common/ResponsivePhoto). Originals are kept in docs/photo-originals.
  * Every photo shows the real place named in `alt`. CC BY licences require the credit shown in the app.
  * Full list is displayed on the /credits page.
  */
 export const PHOTOS = {
   "diriyah-at-turaif": {
     "id": "diriyah-at-turaif",
-    "src": "/images/photos/diriyah-at-turaif.jpg",
+    "widths": [480, 800, 1200, 1600],
+    "width": 1600,
+    "height": 1200,
     "alt": "At-Turaif District, Diriyah (Riyadh)",
     "author": "Radosław Botev",
     "license": "CC BY 3.0 pl",
@@ -15,7 +19,9 @@ export const PHOTOS = {
   },
   "jeddah-al-balad": {
     "id": "jeddah-al-balad",
-    "src": "/images/photos/jeddah-al-balad.jpg",
+    "widths": [480, 800, 1200, 1600],
+    "width": 1600,
+    "height": 1067,
     "alt": "Roshan balconies in Al-Balad, Historic Jeddah",
     "author": "xiquinhosilva",
     "license": "CC BY 4.0",
@@ -24,7 +30,9 @@ export const PHOTOS = {
   },
   "alula-elephant-rock": {
     "id": "alula-elephant-rock",
-    "src": "/images/photos/alula-elephant-rock.jpg",
+    "widths": [480, 800, 1200],
+    "width": 1200,
+    "height": 800,
     "alt": "Elephant Rock (Jabal AlFil), AlUla",
     "author": "Richard Mortel",
     "license": "CC BY 2.0",
@@ -33,7 +41,9 @@ export const PHOTOS = {
   },
   "jeddah-king-fahd-fountain": {
     "id": "jeddah-king-fahd-fountain",
-    "src": "/images/photos/jeddah-king-fahd-fountain.jpg",
+    "widths": [480, 800, 1200],
+    "width": 1200,
+    "height": 900,
     "alt": "King Fahd's Fountain, Jeddah Corniche",
     "author": "ほっきー",
     "license": "CC0",
@@ -42,7 +52,9 @@ export const PHOTOS = {
   },
   "abha-jabal-sawda": {
     "id": "abha-jabal-sawda",
-    "src": "/images/photos/abha-jabal-sawda.jpg",
+    "widths": [480, 800, 1200],
+    "width": 1200,
+    "height": 800,
     "alt": "Jabal Sawda (Al-Soudah), near Abha",
     "author": "Chad Nagle",
     "license": "CC0",

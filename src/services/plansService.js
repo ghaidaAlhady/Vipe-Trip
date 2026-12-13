@@ -13,8 +13,8 @@ import {
   setDoc,
   updateDoc,
   where,
-} from 'firebase/firestore';
-import { db } from '../config/firebase';
+} from 'firebase/firestore/lite';
+import { db } from '../config/firestore';
 
 export function getPlanId(userId, placeId) {
   return `${userId}_${placeId}`;

@@ -1,11 +1,11 @@
 /**
  * Firebase setup.
- * Reads the keys from environment variables (see .env.example) and exports
- * the shared `auth` and `db` (Firestore) instances used across the app.
+ * Reads the keys from environment variables (see .env.example) and exports the shared
+ * `app` and `auth` instances. The database is in config/firestore.js, so pages that do not
+ * need it stay small.
  */
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -22,7 +22,10 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId
 );
 
-const app = isFirebaseConfigured ? initializeApp(firebaseConfig) : null;
+export const app = isFirebaseConfigured ? initializeApp(firebaseConfig) : null;
 
-export const auth = app ? getAuth(app) : null;
-export const db = app ? getFirestore(app) : null;
+// initializeAuth instead of getAuth: it leaves out the pop-up sign-in code we do not use.
+// The session is kept in the browser's IndexedDB (or localStorage), so it survives a reload.
+export const auth = app
+  ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+  : null;

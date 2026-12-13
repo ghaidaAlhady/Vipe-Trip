@@ -35,7 +35,7 @@
   height: 26px;
   border-radius: var(--radius-full);
   border: none;
-  background: var(--color-surface-high);
+  background: var(--color-outline); /* 3:1 contrast, so the "off" switch is easy to see */
   cursor: pointer;
   transition: background-color var(--duration-state) var(--ease-state);
 }

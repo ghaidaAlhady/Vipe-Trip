@@ -4,7 +4,7 @@
  * On small screens the links collapse behind a menu button.
  */
 import { LogOut, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getInitials } from '../../utils/format';
@@ -22,8 +22,17 @@ function Navbar() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const toggleRef = useRef(null);
+
   const closeMenu = () => setMenuOpen(false);
   const links = user ? [...LINKS, { to: '/profile', label: 'Profile' }] : LINKS;
+
+  /** Escape closes the mobile menu and returns focus to its button. */
+  function handleKeyDown(event) {
+    if (event.key !== 'Escape' || !menuOpen) return;
+    closeMenu();
+    toggleRef.current?.focus();
+  }
 
   async function handleLogout() {
     closeMenu();
@@ -34,10 +43,11 @@ function Navbar() {
 
   return (
     <header className="navbar">
-      <nav className="container navbar__inner" aria-label="Main navigation">
+      <nav className="container navbar__inner" aria-label="Main navigation" onKeyDown={handleKeyDown}>
         <BrandLogo onClick={closeMenu} />
 
         <button
+          ref={toggleRef}
           type="button"
           className="navbar__toggle icon-btn"
           aria-expanded={menuOpen}

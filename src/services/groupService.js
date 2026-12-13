@@ -23,8 +23,8 @@ import {
   setDoc,
   updateDoc,
   where,
-} from 'firebase/firestore';
-import { db } from '../config/firebase';
+} from 'firebase/firestore/lite';
+import { db } from '../config/firestore';
 import { createFriendlyError } from '../utils/firebaseErrors';
 import { getSpotsLeft } from '../utils/groupUtils';
 

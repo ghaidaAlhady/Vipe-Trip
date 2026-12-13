@@ -6,8 +6,8 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 |---|---|---|---|
 | 1. Foundation | 11 | Project setup, routing, auth, API services | ✅ Done — all integrations verified (2026-12-11) |
 | 2. Design system, places & profile | 12 | Approved Stitch design, filters, saved plans, profile | ✅ Done — approved (2026-12-11) |
-| 3. Social groups | 13 | Groups, join requests, meeting places, profile groups | 🔍 Built and verified — awaiting approval |
-| 4. Quality & deployment | 14 | Responsive/a11y audit, performance, deploy | ⬜ |
+| 3. Social groups | 13 | Groups, join requests, meeting places, profile groups | ✅ Done (2026-12-12) |
+| 4. Quality & deployment | 14 | Responsive/a11y audit, performance, deploy | 🔍 Built and verified (2026-12-13) — awaiting approval; not deployed yet |
 | 5. Delivery | 15 | README, video, presentation, final fixes | ⬜ |
 
 ## Phase 1 — Foundation ✅
@@ -130,18 +130,67 @@ Goal: apply the approved Google Stitch design and complete "personalized outing 
 - Meeting places can only be chosen from the suggestions (by design, to keep them public); small cities (AlUla)
   have only 2–3 suggestions. Venue data comes from OpenStreetMap and may be outdated.
 - The Groups page loads all active groups at once (fine for a class project; would need paging at scale).
-- Explore (Phase 2, unchanged): its fallback threshold counts places before duplicates are removed, so a few
-  searches show slightly fewer results than they could.
 
 ## Phase 4 — Quality & deployment (Week 14)
 - [x] Visual identity — done in Phase 2 from the approved Stitch designs
-- [ ] Optimise hero photo size (~1 MB) and serve smaller images
-- [ ] Lazy-load routes (bundle is now ~960 kB minified) and run a keyboard/contrast audit of the new group pages
-- [ ] Responsive pass on all pages (mobile, tablet, desktop)
-- [ ] Accessibility audit (keyboard, contrast, screen reader labels)
-- [ ] Performance: lazy-load routes (`React.lazy`), reduce bundle size (currently ~810 kB)
-- [ ] Manual test checklist for every feature
-- [ ] Deploy to Vercel/Netlify with environment variables; add domain to Firebase authorized domains
+- [x] Pages load on demand (`React.lazy`); Firestore moved out of the main file and replaced by `firebase/firestore/lite`
+- [x] Our photos served as WebP in several sizes (`ResponsivePhoto`); originals kept in `docs/photo-originals/`
+- [x] Request cache for places, city positions, weather and photo data (`utils/requestCache.js`)
+- [x] Place cards: distinct icon and drawing per category, clearly labelled "not a photo"; all images 2:1
+- [x] Stricter photo checks (`utils/photoRules.js`) and more verified photos (Commons files linked on the map entry)
+- [x] Responsive pass on all 10 pages at 320, 390, 768, 1024 and 1366 px
+- [x] Accessibility audit: axe-core (WCAG 2.1 A/AA), keyboard, focus, page titles
+- [x] `MANUAL_TEST_CHECKLIST.md`, `DEPLOYMENT.md`, caching and security headers for Vercel and Netlify
+- [ ] Team members run the manual checklist
+- [ ] Deploy with environment variables; add the domain to Firebase authorized domains
+
+### Phase 4 performance results (2026-12-13)
+| Measured on the production build | Before | After | Change |
+|---|---|---|---|
+| Main JavaScript file (gzip) | 291 KB | 128 KB | −56% |
+| Home on a phone: total download | 1,853 KB | 808 KB | −56% |
+| Home on a phone: images | 1,299 KB | 413 KB | −68% |
+| Home on a phone: main content visible (LCP) | 12.7 s | 5.1 s | −60% |
+| Home on desktop: total download | 2,170 KB | 707 KB | −67% |
+| Home on desktop: LCP | 14.1 s | 4.9 s | −65% |
+| Login on a phone: LCP | 7.5 s | 3.8 s | −49% |
+| API requests in the same Explore session | 16 | 7 | −56% |
+
+Simulated slow 4G (1.6 Mbit/s, 150 ms) and a 4x slower processor; median of 3 runs; `npm run measure`.
+Real connections are faster. Use the numbers to compare versions, not as real loading times.
+
+### Phase 4 test results (2026-12-13, Edge)
+| Suite | Result |
+|---|---|
+| Firestore rules: profiles and saved plans | 39/39 |
+| Firestore rules: groups and join requests | 66/66 |
+| Auth | 18/18 |
+| Explore, all 8 cities × 4 moods (`E2E_FULL=1`) | 27/27 |
+| Profile and saved plans | 17/17 |
+| Groups workflow (5 accounts) | 51/51 |
+| Responsive and accessibility (new, 10 pages × 5 widths, axe-core) | 34/34 |
+| Edge cases (new: withdraw, privacy sharing, offline, broken photos) | 11/11 |
+| Unit tests | 34/34 |
+| **Total** | **297/297** |
+| Auth, Profile, Explore, Responsive again on the production build | 95/95 |
+| Lint / production build | clean / passes without warnings |
+
+The baseline before Phase 4 was 238/239 on this computer (see the clock problem below). Every test account was
+removed and verified (`CLEANUP OK`).
+
+### Phase 4 bugs found and fixed
+- **Wrong photos:** some map entries link to a Wikidata item that is not the place. The Uhud site could show a painting
+  depicting the Prophet (peace be upon him), and aircraft exhibits showed another airline's plane.
+- A mood or city chosen on Home was lost when the visitor had to log in first, and sign-up always opened Explore.
+- New pages opened scrolled down, and the browser tab title never changed.
+- Saved plans: **Cancel** kept the discarded text, and a plan with a past date could not get a new note.
+- Sports pitches were labelled "Indoor"; gyms, public art, viewpoints and aircraft had vague labels.
+- The focus outline was too faint on the cream background, and the "off" privacy switch was hard to see.
+- Home on tablets showed one huge photo per row; on phones the photo credit covered the **Find Groups** button.
+- If a page file could not be downloaded, the app would have been blank; now there is a message with **Reload page**.
+- Small cities with duplicate results now get the extra fallback places they were missing.
+- `npm run test:unit` failed on newer Node versions.
+- The expired-group rules test used the computer's clock (17 s fast here) instead of the server's. The rule was correct.
 
 ## Phase 5 — Delivery (Week 15)
 - [ ] README: features, screenshots, setup, env vars, usage, team roles and contributions
@@ -156,7 +205,8 @@ Goal: apply the approved Google Stitch design and complete "personalized outing 
 - Some restaurants/cafés still appear in Relax via fallback in small cities — users can hide them with category chips.
 - Cost, opening hours and visit length are **category estimates**, not real data (Geoapify free tier has no prices);
   the UI labels them "Est.".
-- Most places have no Wikidata photo, so they show a generic category illustration (labelled as such).
+- Only about 4% of places have a linked photo (48 of 1,122 checked on 2026-12-13), and some of those are rejected by the
+  photo rules. All others show a labelled category illustration.
 - Small cities (AlUla) have few results for some moods (3–4); fallback categories top them up.
 - OpenWeather may name a location by district/region (e.g. "Al Khālidīyah", "Tabuk"); we display the user's chosen city.
 - OpenWeather city-name lookup is unreliable ("Makkah" → 404, "AlUla" → Somalia), so we always use coordinates.
@@ -183,3 +233,7 @@ Goal: apply the approved Google Stitch design and complete "personalized outing 
 - 2026-12-12 (Phase 3): Organizers can only pick a meeting place from public-venue suggestions (no free-text addresses).
 - 2026-12-11 (Phase 2): Browser tests use `playwright-core` with the system Edge/Chrome (no browser download);
   setup/cleanup uses Firebase REST with throwaway `@example.com` accounts.
+- 2026-12-13 (Phase 4): `firebase/firestore/lite` instead of the full Firestore package: same database and rules, much
+  smaller. If live updates are added, switch the imports back (see `config/firestore.js`).
+- 2026-12-13 (Phase 4): When a photo is doubtful we show an illustration. Accuracy matters more than the number of photos.
+- 2026-12-13 (Phase 4): `axe-core` added as a development-only dependency for accessibility tests.

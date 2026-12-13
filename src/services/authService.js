@@ -9,7 +9,6 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
-import { createUserProfile } from './userService';
 
 export async function registerUser({ displayName, email, password }) {
   const credential = await createUserWithEmailAndPassword(auth, email, password);
@@ -17,6 +16,8 @@ export async function registerUser({ displayName, email, password }) {
 
   // Profile creation should not block sign-up if Firestore is not ready yet.
   try {
+    // Loaded only when someone signs up, because it brings in the database code.
+    const { createUserProfile } = await import('./userService');
     // Use the email exactly as Firebase stored it (the security rules compare it).
     await createUserProfile(credential.user.uid, { displayName, email: credential.user.email });
   } catch (error) {

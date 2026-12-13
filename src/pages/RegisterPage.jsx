@@ -4,7 +4,7 @@
  */
 import { ArrowRight, Lock, Mail, User } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
 import FormField from '../components/common/FormField';
@@ -12,6 +12,7 @@ import AuthLayout from '../components/layout/AuthLayout';
 import { useAuth } from '../hooks/useAuth';
 import { PROFILE_LIMITS } from '../utils/constants';
 import { getFirebaseErrorMessage } from '../utils/firebaseErrors';
+import { focusFirstError } from '../utils/focusFirstError';
 import {
   PASSWORD_HINT,
   hasNoErrors,
@@ -25,12 +26,16 @@ const EMPTY_FORM = { displayName: '', email: '', password: '', confirmPassword: 
 
 function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isFirebaseConfigured, register } = useAuth();
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Page the user tried to open before signing up (see ProtectedRoute).
+  const redirectTo = location.state?.from || '/explore';
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -56,7 +61,15 @@ function RegisterPage() {
     event.preventDefault();
     const newErrors = validate();
     setErrors(newErrors);
-    if (!hasNoErrors(newErrors)) return;
+    if (!hasNoErrors(newErrors)) {
+      focusFirstError(newErrors, {
+        displayName: 'displayName',
+        email: 'email',
+        password: 'password',
+        confirmPassword: 'confirmPassword',
+      });
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError('');
@@ -66,7 +79,7 @@ function RegisterPage() {
         email: form.email.trim(),
         password: form.password,
       });
-      navigate('/explore', { replace: true });
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       setSubmitError(getFirebaseErrorMessage(error));
       setSubmitting(false);
@@ -139,7 +152,9 @@ function RegisterPage() {
 
       <p className="auth-switch">
         Already have an account?
-        <Link to="/login">Log in</Link>
+        <Link to="/login" state={location.state}>
+          Log in
+        </Link>
       </p>
     </AuthLayout>
   );

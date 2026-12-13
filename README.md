@@ -11,7 +11,7 @@ React (Vite) · React Router · Context API · Firebase Authentication & Firesto
 ## Getting started
 
 ### 1. Requirements
-- Node.js 20 or newer
+- Node.js 22.12 or newer
 - Free accounts: [Firebase](https://console.firebase.google.com), [Geoapify](https://myprojects.geoapify.com), [OpenWeather](https://home.openweathermap.org)
 
 ### 2. Install
@@ -56,17 +56,21 @@ Test scripts never contain credentials: they read `.env` at runtime and use thro
 `@example.com` accounts that are deleted afterwards. Browser tests use `playwright-core` with the
 installed Microsoft Edge (Windows) or Chrome — no extra browser download.
 ```bash
-npm run test:unit    # validators, weather advice, place estimates/filters
+npm run test:unit    # validators, weather advice, place estimates/filters, photo rules, request cache
 npm run test:rules   # Firestore security rules (publish firestore.rules first)
 npm run dev          # keep running in another terminal, then:
-npm run test:e2e     # rules + group rules + auth + explore + profile + groups browser tests
+npm run test:e2e     # rules + group rules + auth + explore + profile + groups + responsive/accessibility tests
 npm run screenshots  # desktop + mobile screenshots in test-results/screenshots
 ```
-Set `E2E_FULL=1` to search all 8 cities x 4 moods, or `E2E_HEADED=1` to watch the browser.
+Set `E2E_FULL=1` to search all 8 cities x 4 moods, `E2E_HEADED=1` to watch the browser, or `E2E_SHOTS=1` to save
+screenshots of every page at 5 widths.
+
+To measure the production build (download size, loading times, API requests): `npm run build`, then `npm run measure`.
+To test by hand, follow [MANUAL_TEST_CHECKLIST.md](MANUAL_TEST_CHECKLIST.md).
 
 ## Credits
 Photos are from Wikimedia Commons under free licences; authors and licences are listed on the
-in-app **Photo credits** page (`/credits`). Place data © OpenStreetMap contributors via Geoapify.
+in-app **Photo credits** page (`/credits`). Drawings on place cards are our own. Place data © OpenStreetMap contributors via Geoapify.
 
 ## Project structure
 New teammates: start with [HANDOVER.md](HANDOVER.md) (setup, features, test results, next tasks).
@@ -75,6 +79,4 @@ See [CLAUDE.md](CLAUDE.md) for folder structure and coding guidelines,
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for progress.
 
 ## Deployment
-Deploy to Vercel or Netlify, add the same `VITE_*` environment variables in the hosting dashboard,
-and add the deployed domain to Firebase → Authentication → Settings → Authorized domains.
-SPA routing is handled by `vercel.json` / `public/_redirects`.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for Vercel and Netlify. The app is not deployed yet.

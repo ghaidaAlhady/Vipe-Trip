@@ -5,13 +5,13 @@
  */
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import Loader from '../common/Loader';
+import PageLoader from '../common/PageLoader';
 
 function GuestRoute() {
   const { user, authLoading } = useAuth();
   const location = useLocation();
 
-  if (authLoading) return <Loader message="Checking your session..." />;
+  if (authLoading) return <PageLoader message="Checking your session..." />;
   if (user) return <Navigate to={location.state?.from || '/explore'} replace />;
 
   return <Outlet />;

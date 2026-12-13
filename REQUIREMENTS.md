@@ -33,11 +33,12 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 - [x] Separate files for components, styles and utilities
 - [x] Clear naming conventions, modular reusable components
 - [~] Clean, readable, well-commented code (maintain throughout)
-- [~] Proper error handling (maintain throughout)
-- [~] Responsive design for mobile (all pages incl. Groups, Create Group, Group Details verified at 390px with no
-      horizontal overflow; tablet/full pass in Phase 4)
-- [ ] Performance optimization (route code-splitting / lazy loading; bundle currently > 500 kB)
-- [~] Accessibility considerations (labels, aria-pressed chips, role=switch toggles, skip link, focus ring, reduced motion; full audit pending)
+- [x] Proper error handling — API, Firebase, offline, broken photos and failed page downloads; verified
+- [x] Responsive design — all 10 pages verified at 320, 390, 768, 1024 and 1366px without horizontal overflow
+- [x] Performance optimization — pages load on demand, main JavaScript 291 → 128 KB (gzip), WebP photos in several sizes,
+      request cache; results in IMPLEMENTATION_PLAN.md
+- [x] Accessibility considerations — no problems found by axe-core (WCAG 2.1 A/AA) on any page; keyboard, focus, skip link,
+      page titles and reduced motion checked. Not yet tested with a real screen reader
 - [x] Form validation (auth, profile, saved-plan and create/edit group forms; inline errors + focus on first error)
 - [x] Loading indicators
 - [x] Error messages and user feedback
@@ -78,8 +79,8 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 
 ## 5. Final deliverables (Week 15)
 - [ ] GitHub repository with complete source code and README
-- [ ] Live demo deployed (Vercel or Netlify)
-- [~] Documentation: installation and usage instructions (README started)
+- [ ] Live demo deployed (Vercel or Netlify) — prepared: `DEPLOYMENT.md`, `vercel.json`
+- [~] Documentation: README, DEPLOYMENT, MANUAL_TEST_CHECKLIST done; screenshots and live link in Phase 5
 - [ ] Video demo (5–10 minutes)
 - [ ] Live presentation in class
 - [ ] Individual contributions documented

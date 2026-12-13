@@ -7,6 +7,7 @@ import { CloudSun, MapPin, ShieldCheck, SlidersHorizontal, Users } from 'lucide-
 import { Link } from 'react-router-dom';
 import Button from '../components/common/Button';
 import PhotoCredit from '../components/common/PhotoCredit';
+import ResponsivePhoto from '../components/common/ResponsivePhoto';
 import DestinationCard from '../components/home/DestinationCard';
 import MoodCards from '../components/home/MoodCards';
 import { DESTINATIONS } from '../data/destinations';
@@ -42,7 +43,12 @@ function HomePage() {
     <>
       <div className="container">
         <section className="hero" aria-labelledby="hero-title">
-          <img className="hero__image" src={heroPhoto.src} alt={heroPhoto.alt} />
+          <ResponsivePhoto
+            photo={heroPhoto}
+            className="hero__image"
+            sizes="(max-width: 1200px) 100vw, 1136px"
+            priority
+          />
           <div className="hero__overlay" aria-hidden="true" />
           <div className="hero__content">
             <span className="hero__eyebrow">
@@ -61,7 +67,7 @@ function HomePage() {
                 <MapPin size={16} aria-hidden="true" />
                 Discover Places
               </Button>
-              <Button to="/groups" variant="accent" className="groups-teaser__cta">
+              <Button to="/groups" variant="secondary">
                 <Users size={16} aria-hidden="true" />
                 Find Groups
               </Button>
@@ -79,7 +85,7 @@ function HomePage() {
               <p>Four distinct ways to experience your city today.</p>
             </div>
             <Link to="/explore" className="link-arrow">
-              View all filters →
+              View all filters <span aria-hidden="true">→</span>
             </Link>
           </div>
           <MoodCards />

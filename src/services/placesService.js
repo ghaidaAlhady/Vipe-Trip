@@ -16,8 +16,15 @@ import {
   PLACES_MIN_BEFORE_FALLBACK,
   PLACES_RESULT_LIMIT,
 } from '../utils/constants';
+import { distanceKm } from '../utils/geo';
+import { toFileName } from '../utils/photoRules';
 import { getPlaceInfo } from '../utils/placeInfo';
+import { createRequestCache } from '../utils/requestCache';
 import { fetchJson } from './apiClient';
+
+// Places and city positions rarely change: reuse answers for 10 minutes instead of asking again.
+const cachedRequest = createRequestCache(10 * 60 * 1000);
+const cachedFetch = (url) => cachedRequest(url, () => fetchJson(url));
 
 // ---------- Data-quality rules (documented in IMPLEMENTATION_PLAN.md) ----------
 
@@ -45,16 +52,6 @@ function ensureApiKey() {
   if (!GEOAPIFY_API_KEY) {
     throw new Error('Geoapify API key is missing. Add VITE_GEOAPIFY_API_KEY to your .env file.');
   }
-}
-
-/** Distance in km between two coordinates (haversine formula). */
-export function distanceKm(lat1, lon1, lat2, lon2) {
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function isInHolyMosqueZone(lat, lon) {
@@ -112,7 +109,10 @@ function toPlace(properties, category) {
     mood: getMoodForCategory(category),
     info: getPlaceInfo(category), // estimated cost / time / indoor (see utils/placeInfo.js)
     distanceKm: typeof properties.distance === 'number' ? properties.distance / 1000 : null,
+    // Links to photos of this exact place (checked again in utils/photoRules.js).
     wikidataId: properties.wiki_and_media?.wikidata || '',
+    photoFile:
+      toFileName(properties.wiki_and_media?.wikimedia_commons) || toFileName(properties.wiki_and_media?.image),
     lat: properties.lat,
     lon: properties.lon,
   };
@@ -132,14 +132,9 @@ function removeDuplicates(places) {
 
 // ---------- Public API ----------
 
-// Simple in-memory cache so changing filters does not geocode the same city again.
-const cityCache = new Map();
-
 /** Returns { name, lat, lon } for a city name. Saudi cities are preferred. */
 export async function getCityCoordinates(city) {
   ensureApiKey();
-  if (cityCache.has(city)) return cityCache.get(city);
-
   const params = new URLSearchParams({
     text: city,
     type: 'city',
@@ -149,14 +144,12 @@ export async function getCityCoordinates(city) {
     apiKey: GEOAPIFY_API_KEY,
   });
 
-  const data = await fetchJson(`${GEOAPIFY_GEOCODE_URL}?${params}`);
+  const data = await cachedFetch(`${GEOAPIFY_GEOCODE_URL}?${params}`);
   const result = data.results?.[0];
   if (!result) throw new Error(`We could not find the city "${city}".`);
 
   // Show the name the user chose (Geoapify may spell it differently, e.g. "Al-Ula").
-  const coords = { name: city, lat: result.lat, lon: result.lon };
-  cityCache.set(city, coords);
-  return coords;
+  return { name: city, lat: result.lat, lon: result.lon };
 }
 
 /**
@@ -177,7 +170,7 @@ export async function getPlacesNearby(coords, categories, { radius, limit = PLAC
     apiKey: GEOAPIFY_API_KEY,
   });
 
-  const data = await fetchJson(`${GEOAPIFY_PLACES_URL}?${params}`);
+  const data = await cachedFetch(`${GEOAPIFY_PLACES_URL}?${params}`);
   const searched = splitCategories(categories);
 
   return (data.features || [])
@@ -200,7 +193,8 @@ export async function getPlacesForMood(coords, moodId, radius) {
   }
 
   const mood = MOODS.find((item) => item.id === moodId);
-  let places = await getPlacesNearby(coords, mood.categories, { radius });
+  // Remove duplicates first, so a city with many duplicates still gets fallback places.
+  let places = removeDuplicates(await getPlacesNearby(coords, mood.categories, { radius }));
 
   if (places.length < PLACES_MIN_BEFORE_FALLBACK && mood.fallbackCategories) {
     const extraPlaces = await getPlacesNearby(coords, mood.fallbackCategories, { radius });

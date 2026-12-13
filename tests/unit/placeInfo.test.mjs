@@ -30,6 +30,14 @@ test('estimates are sensible', () => {
   assert.equal(getPlaceInfo('beach').indoor, false);
 });
 
+test('pitches are outdoor, gyms are indoor, and exhibits have their own labels', () => {
+  assert.deepEqual([getPlaceInfo('sport.pitch').label, getPlaceInfo('sport.pitch').indoor], ['Sports pitch', false]);
+  assert.deepEqual([getPlaceInfo('sport.fitness.fitness_centre').label, getPlaceInfo('sport.fitness').indoor], ['Gym', true]);
+  assert.equal(getPlaceInfo('tourism.sights.memorial.aircraft').label, 'Aircraft exhibit');
+  assert.equal(getPlaceInfo('tourism.sights.memorial.monument').label, 'Monument');
+  assert.equal(getPlaceInfo('tourism.attraction.artwork.mural').label, 'Public art');
+});
+
 test('labels and formatting', () => {
   assert.equal(getCostLabel(0), 'Free');
   assert.equal(getCostLabel(2), '50–150 SAR');

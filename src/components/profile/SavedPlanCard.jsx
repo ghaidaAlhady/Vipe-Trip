@@ -19,6 +19,13 @@ function SavedPlanCard({ plan, onUpdate, onRemove }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  /** Opens the form with the saved values (forgets changes from an earlier, cancelled edit). */
+  function startEditing() {
+    setPlannedDate(plan.plannedDate || '');
+    setNote(plan.note || '');
+    setEditing(true);
+  }
+
   async function run(action) {
     setBusy(true);
     setError('');
@@ -39,6 +46,9 @@ function SavedPlanCard({ plan, onUpdate, onRemove }) {
     if (ok) setEditing(false);
   }
 
+  // New dates must be today or later, but an older saved date must not block editing the note.
+  const today = todayIsoDate();
+  const minDate = plan.plannedDate && plan.plannedDate < today ? plan.plannedDate : today;
   const categoryLabel = getPlaceInfo(plan.category).label;
 
   return (
@@ -76,7 +86,7 @@ function SavedPlanCard({ plan, onUpdate, onRemove }) {
             id={`date-${plan.id}`}
             type="date"
             label="Planned date"
-            min={todayIsoDate()}
+            min={minDate}
             value={plannedDate}
             onChange={(event) => setPlannedDate(event.target.value)}
           />
@@ -113,7 +123,7 @@ function SavedPlanCard({ plan, onUpdate, onRemove }) {
             <span className="sr-only"> for {plan.name} (opens in a new tab)</span>
           </a>
           <span className="plan-card__buttons">
-            <Button variant="secondary" size="small" onClick={() => setEditing(true)} disabled={busy}>
+            <Button variant="secondary" size="small" onClick={startEditing} disabled={busy}>
               <Pencil size={14} aria-hidden="true" />
               {plan.plannedDate || plan.note ? 'Edit' : 'Add date & note'}
             </Button>

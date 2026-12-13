@@ -5,6 +5,7 @@
 }
 
 .auth-layout__photo {
+  --color-focus: var(--color-accent);
   position: relative;
   display: flex;
   flex-direction: column;

@@ -49,7 +49,7 @@
 
 @media (max-width: 960px) {
   .explore-filters__row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .explore-filters__search {
@@ -57,7 +57,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 600px) {
   .explore-filters__row {
     grid-template-columns: 1fr;
   }

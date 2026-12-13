@@ -14,8 +14,9 @@
 
 .place-image {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 2 / 1; /* photos and illustrations always have the same size */
   overflow: hidden;
+  background: var(--color-surface-low); /* visible while a photo loads */
 }
 
 .place-image img {
@@ -27,29 +28,56 @@
 .place-image__credit {
   position: absolute;
   right: 8px;
-  bottom: 6px;
+  bottom: 8px;
   max-width: 80%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  background: rgba(32, 45, 41, 0.6);
+  background: var(--color-photo-label);
 }
 
-/* Generic category illustration (no photo available) */
+/* Category illustration (no verified photo): scene + icon + label */
 .place-image--generic {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-sm);
+}
+
+.place-image__scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.place-image__scene--mirrored {
+  transform: scaleX(-1);
+}
+
+.place-image__icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--color-card);
+  box-shadow: var(--shadow-sm);
 }
 
 .place-image__note {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-card);
   font-size: 11px;
+  line-height: 16px;
   font-weight: 600;
-  opacity: 0.75;
 }
 
 .place-image--relax {
@@ -89,8 +117,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: none;
   background: var(--color-card);
@@ -121,6 +149,7 @@
   font-size: 17px;
   line-height: 24px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .place-card__address {
