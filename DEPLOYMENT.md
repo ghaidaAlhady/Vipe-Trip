@@ -1,7 +1,43 @@
 # Deploying VibeTrip
 
-How to put VibeTrip online with **Vercel** (recommended) or **Netlify**. Both have a free plan that is enough
-for this project. Nothing has been deployed yet.
+VibeTrip is online on **Netlify**. This page describes the live deployment, how to update it, and how to deploy again from the start.
+
+## The live deployment
+
+| | |
+|---|---|
+| **Live website** | https://vipe-trip.netlify.app |
+| **Host** | Netlify, free plan |
+| **Repository** | https://github.com/ghaidaAlhady/Vipe-Trip, branch `main` |
+| **Deployed** | 13 December 2026, the build of commit `7c1794f` |
+| **Build** | `npm run build`, published folder `dist` |
+| **Routing and headers** | `public/_redirects` and `public/_headers` |
+| **Environment variables** | The 8 `VITE_` values (names in step 3) |
+| **Netlify project owner** | _Team: add the name_ |
+| **Update method** | _Team: confirm. Automatic after each push to `main`, or a manual upload of `dist`?_ |
+
+**Checked on the live site (13 December 2026):**
+- The built JavaScript and CSS files are identical to a local production build of the same commit.
+- Opening `/explore` directly works, and signed-out visitors go to Login.
+- Registering, logging in and out, places, weather, saved plans and the full group workflow work.
+- The security headers are sent, and built files are cached for a year.
+- Test results are in `IMPLEMENTATION_PLAN.md` → Phase 5.
+
+**Not checked:** whether the Geoapify key is limited to our website, and whether the live domain is in Firebase's authorized domains
+(email and password login works on the live site). See step 4.
+
+### Update the live site
+1. Run `npm run lint`, `npm run test:unit` and `npm run build`.
+2. Commit and push to `main`. If Netlify is connected to GitHub, it builds and publishes the new version. If not, upload the new `dist`
+   folder on the project's **Deploys** page.
+3. After changing an environment variable in Netlify, start a new deploy. The values are built into the app.
+4. Go through step 5 below.
+
+---
+
+## Deploy again from the start
+
+Use these steps for a new site, or if the current one must be replaced.
 
 **Before you start, you need:**
 - the project in its own GitHub repository (step 1),
@@ -49,13 +85,11 @@ Use Node.js **22.12 or newer**.
 
 ---
 
-## 3. Deploy to Vercel
+## 3. Deploy to Netlify
 
-1. Sign in at [vercel.com](https://vercel.com) with GitHub → **Add New → Project** → import the repository.
-2. `vercel.json` already sets everything: framework Vite, build command `npm run build`, output folder `dist`.
-   If the project is in a subfolder of the repository, set **Root Directory** to that folder.
-3. Open **Environment Variables** and add these 8 names with the values from your `.env`
-   (for Production and Preview):
+1. Sign in at [netlify.com](https://www.netlify.com) with GitHub, add a new project and import the repository.
+2. Set the build command to `npm run build` and the publish directory to `dist`.
+3. Add these 8 environment variables with the values from your `.env`:
 
    | Name | Where the value comes from |
    |---|---|
@@ -68,13 +102,15 @@ Use Node.js **22.12 or newer**.
    | `VITE_GEOAPIFY_API_KEY` | Geoapify project → API keys |
    | `VITE_OPENWEATHER_API_KEY` | OpenWeather → API keys |
 
-4. Press **Deploy** and copy the address, e.g. `https://vibetrip.vercel.app`.
+4. Deploy, and copy the address.
 
 Values are built into the app, so after changing a variable you must **redeploy**.
 
-### Netlify instead
-Import the repository, set build command `npm run build` and publish directory `dist`, and add the same 8 variables.
 `public/_redirects` (routing) and `public/_headers` (caching, security) are used automatically.
+
+### Vercel instead (not used)
+Import the repository at [vercel.com](https://vercel.com) and add the same 8 variables. `vercel.json` already sets the build command,
+output folder, routing and headers.
 
 ---
 
@@ -116,9 +152,9 @@ Then run the full [MANUAL_TEST_CHECKLIST.md](MANUAL_TEST_CHECKLIST.md) and put t
 
 | File | Purpose |
 |---|---|
-| `vercel.json` → `rewrites` | Every app address loads `index.html`, so React Router can show the page. Missing `/assets` and `/images` files return a real 404. |
-| `vercel.json` → `headers` | Built files are cached for a year (their names change with every build) and images for a week. Basic security headers are added. |
-| `public/_redirects`, `public/_headers` | The same for Netlify. |
+| `public/_redirects` (Netlify) | Every address that is not a file loads `index.html`, so React Router can show the page. A missing `/assets` or `/images` file also returns this page instead of a 404. |
+| `public/_headers` (Netlify) | Built files are cached for a year (their names change with every build) and images for a week. Basic security headers are added. |
+| `vercel.json` | The same for Vercel, except that missing `/assets` and `/images` files return a real 404. Not used by the live site. |
 
 ---
 
@@ -130,5 +166,6 @@ Then run the full [MANUAL_TEST_CHECKLIST.md](MANUAL_TEST_CHECKLIST.md) and put t
 | "The API key is missing or invalid" in Explore | Wrong Geoapify/OpenWeather key, or your domain is not in the allowed origins. New OpenWeather keys need up to 2 hours. |
 | "Too many requests" | The free daily limit was reached. Wait, or check the usage page. |
 | "This page could not be loaded" after a new deployment | The tab was open during the update. Press **Reload page**. |
-| 404 when opening `/explore` directly | `vercel.json` (or `public/_redirects`) is missing from the deployed folder. Check **Root Directory**. |
-| A new version is broken | Vercel → Deployments → open the last good one → **Promote to Production**. |
+| 404 when opening `/explore` directly | `_redirects` is missing from the published folder. It is copied from `public/` into `dist/` by `npm run build`. |
+| A new version is broken | Netlify → **Deploys** → open the last good one and publish it again. |
+| A "Powered by Netlify" badge covers a button on a phone | Netlify adds the badge; it is not in our code. Scroll, or look in the Netlify project settings for a way to hide it. |

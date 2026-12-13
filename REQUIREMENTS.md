@@ -32,20 +32,19 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 - [x] Well-organized component hierarchy and folder structure
 - [x] Separate files for components, styles and utilities
 - [x] Clear naming conventions, modular reusable components
-- [~] Clean, readable, well-commented code (maintain throughout)
+- [x] Clean, readable, well-commented code — every source file has explanatory comments; lint is clean
 - [x] Proper error handling — API, Firebase, offline, broken photos and failed page downloads; verified
 - [x] Responsive design — all 10 pages verified at 320, 390, 768, 1024 and 1366px without horizontal overflow
 - [x] Performance optimization — pages load on demand, main JavaScript 291 → 128 KB (gzip), WebP photos in several sizes,
       request cache; results in IMPLEMENTATION_PLAN.md
 - [x] Accessibility considerations — no problems found by axe-core (WCAG 2.1 A/AA) on any page; keyboard, focus, skip link,
-      page titles and reduced motion checked. Not yet tested with a real screen reader
+      page titles and reduced motion checked; repeated on the live site. Not yet tested with a real screen reader
 - [x] Form validation (auth, profile, saved-plan and create/edit group forms; inline errors + focus on first error)
 - [x] Loading indicators
 - [x] Error messages and user feedback
 - [x] Search and filtering capabilities — place text search (English/Arabic), mood, city, budget, time, category; verified
 - [x] Data persistence (Firestore): profiles, saved plans, groups and join requests verified.
-      Hardened rules published and verified with two accounts: **39/39** (ownership, field validation, server-only
-      timestamps, plan edits limited to date + note, groups locked until Phase 3) — 2026-12-11
+      Published rules verified again on 2026-12-13: **105/105** (39 for profiles and plans, 66 for groups and join requests)
 
 ## 3. Proposal features (VibeTrip-specific)
 - [x] User accounts: register, log in, log out, profile editing — verified
@@ -63,7 +62,7 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 - [x] View groups the user created (with pending counts), joined, and their join requests with status — verified
 - [x] Weather information with indoor/outdoor recommendation and reason (heat, cold, wind, dust, sand, rain…) — verified
 - [x] Search and filters for places and groups — verified
-- [~] Privacy: profiles/plans private (owner-only rules, `isPublic` forced false), email shown only to its owner,
+- [x] Privacy: profiles/plans private (owner-only rules, `isPublic` forced false), email shown only to its owner,
       no live location used; public meeting places only; join requests private to requester + organizer;
       city/favourite moods shared with organizers only when the user opts in — verified
 
@@ -78,9 +77,18 @@ Sources: instructor project guidelines (screenshots) and the VibeTrip proposal (
 - [x] Login / Register / 404 / Photo credits (redesigned in Phase 2)
 
 ## 5. Final deliverables (Week 15)
-- [ ] GitHub repository with complete source code and README
-- [ ] Live demo deployed (Vercel or Netlify) — prepared: `DEPLOYMENT.md`, `vercel.json`
-- [~] Documentation: README, DEPLOYMENT, MANUAL_TEST_CHECKLIST done; screenshots and live link in Phase 5
-- [ ] Video demo (5–10 minutes)
-- [ ] Live presentation in class
-- [ ] Individual contributions documented
+- [~] GitHub repository with complete source code and README — public at https://github.com/ghaidaAlhady/Vipe-Trip;
+      the Phase 5 README and documents still have to be committed and pushed
+- [x] Live demo deployed on Netlify: https://vipe-trip.netlify.app — checked on 2026-12-13 (107/107 browser checks,
+      and the group workflow 11/11; details in IMPLEMENTATION_PLAN.md → Phase 5)
+- [x] Documentation: installation and usage instructions, screenshots and test results in `README.md`
+- [ ] Video demo (5–10 minutes) — script ready: `DEMO_VIDEO_SCRIPT.md`
+- [ ] Live presentation in class — outline and practice questions ready: `PRESENTATION_OUTLINE.md`, `INSTRUCTOR_QA.md`
+- [ ] Individual contributions documented — the team fills in the table in `README.md`
+
+## 6. Points to confirm with the instructor
+- [ ] **Team size:** the guidelines say 2–3 students; our proposal lists four members.
+- [ ] **Roles:** the guidelines ask for team roles in the proposal; ours lists only names. The README has a table for them.
+
+Small differences from the proposal: mockups were made in Google Stitch instead of Figma (the guidelines allow both), and
+matching groups are found on the Groups page with its own filters, not next to the places on Explore.

@@ -7,8 +7,8 @@ Phases follow the proposal timeline (Weeks 11–15). Update the status column as
 | 1. Foundation | 11 | Project setup, routing, auth, API services | ✅ Done — all integrations verified (2026-12-11) |
 | 2. Design system, places & profile | 12 | Approved Stitch design, filters, saved plans, profile | ✅ Done — approved (2026-12-11) |
 | 3. Social groups | 13 | Groups, join requests, meeting places, profile groups | ✅ Done (2026-12-12) |
-| 4. Quality & deployment | 14 | Responsive/a11y audit, performance, deploy | 🔍 Built and verified (2026-12-13) — awaiting approval; not deployed yet |
-| 5. Delivery | 15 | README, video, presentation, final fixes | ⬜ |
+| 4. Quality & deployment | 14 | Responsive/a11y audit, performance, deploy | ✅ Done — deployed to Netlify (2026-12-13): https://vipe-trip.netlify.app |
+| 5. Delivery | 15 | README, video, presentation, final fixes | 🔄 Documents ready; video, presentation and contributions are left for the team |
 
 ## Phase 1 — Foundation ✅
 - [x] Analyse proposal + instructor requirements; write CLAUDE.md, REQUIREMENTS.md, this plan
@@ -141,8 +141,8 @@ Goal: apply the approved Google Stitch design and complete "personalized outing 
 - [x] Responsive pass on all 10 pages at 320, 390, 768, 1024 and 1366 px
 - [x] Accessibility audit: axe-core (WCAG 2.1 A/AA), keyboard, focus, page titles
 - [x] `MANUAL_TEST_CHECKLIST.md`, `DEPLOYMENT.md`, caching and security headers for Vercel and Netlify
-- [ ] Team members run the manual checklist
-- [ ] Deploy with environment variables; add the domain to Firebase authorized domains
+- [x] Deployed to Netlify with the environment variables: https://vipe-trip.netlify.app (2026-12-13)
+- [ ] Team members run the manual checklist on the live site and sign it
 
 ### Phase 4 performance results (2026-12-13)
 | Measured on the production build | Before | After | Change |
@@ -193,9 +193,44 @@ removed and verified (`CLEANUP OK`).
 - The expired-group rules test used the computer's clock (17 s fast here) instead of the server's. The rule was correct.
 
 ## Phase 5 — Delivery (Week 15)
-- [ ] README: features, screenshots, setup, env vars, usage, team roles and contributions
-- [ ] 5–10 minute video demo
-- [ ] Live presentation rehearsal
+- [x] README: live link, overview, features, technology, screenshots, installation, usage, test results
+- [x] `docs/screenshots/`: 13 desktop and 13 mobile screenshots of the live site, with temporary demo accounts only
+- [x] `DEPLOYMENT.md`, `HANDOVER.md`, `REQUIREMENTS.md` updated for the Netlify deployment
+- [x] `FINAL_SUBMISSION_CHECKLIST.md`, `DEMO_VIDEO_SCRIPT.md`, `PRESENTATION_OUTLINE.md`, `INSTRUCTOR_QA.md`
+- [ ] Team roles and individual contributions in the README (only the team can write these)
+- [ ] Record the 5–10 minute demo video and add its link to the README
+- [ ] Make the slides, rehearse and present in class
+- [ ] Confirm the team size with the instructor (guidelines: 2–3 students; proposal: 4)
+
+No application code, Firestore rules, keys or deployment settings changed in Phase 5.
+
+### Phase 5 checks on the live site (2026-12-13, Edge)
+All files built into `dist/assets` are identical on the live site and in the local build of commit `7c1794f`.
+
+| Suite, run on https://vipe-trip.netlify.app | Result |
+|---|---|
+| Auth | 18/18 |
+| Explore, all 8 cities × 4 moods (`E2E_FULL=1`) | 27/27 |
+| Profile and saved plans | 17/17 |
+| Responsive and accessibility | 34/34 |
+| Edge cases | 11/11 |
+| **Website suites that can finish on a deployed site** | **107/107** |
+| Firestore rules (same Firebase project as the live site) | 105/105 |
+| Groups workflow suite | First 24 checks pass, then it stops (see below) |
+| Separate group check through the pages only (2 accounts) | 11/11 |
+
+- **Why the Groups suite stops:** from its 25th check it imports files such as `/src/services/groupService.js` to call the app's own
+  functions. Only the development server provides `/src`. This is a limit of the test, not a fault in the app. The complete suite
+  passed 51/51 before deployment.
+- **The separate group check** covered: create, search, request, pending, privacy sharing, accept, participant view, Profile and cancel.
+- Unit tests (34/34), lint and the production build were repeated locally and pass.
+- Every temporary account was removed and verified.
+
+### Found on the live site
+- Netlify shows a "Powered by Netlify" badge in the bottom right corner. On phones it can cover buttons until the user scrolls. It is
+  added by Netlify and is not in our code. Nothing was changed; the team can look for an option in the Netlify project settings.
+- On Netlify, a missing file under `/assets` or `/images` returns the app page (status 200) instead of a 404, because
+  `public/_redirects` covers every address. Normal use is not affected.
 
 ## Known data limitations (Geoapify / OpenStreetMap)
 - Many place names exist only in Arabic; we show the English name when available plus the local name.
